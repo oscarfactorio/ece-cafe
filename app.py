@@ -67,6 +67,17 @@ def tr_label(text: str) -> str:
 # ----------------------------------------------------------------------------
 # Data loading
 # ----------------------------------------------------------------------------
+def parse_sizes(raw) -> list[dict]:
+    """menu.json 'sizes': [{"name": "Küçük", "extra": 0}, ...] (plain strings also work, extra = 0)."""
+    sizes = []
+    for s in raw or []:
+        if isinstance(s, dict):
+            sizes.append({"name": str(s["name"]), "extra": float(s.get("extra", 0))})
+        else:
+            sizes.append({"name": str(s), "extra": 0.0})
+    return sizes
+
+
 @st.cache_data(ttl=60)
 def load_menu() -> list[dict]:
     """Read menu.json. Short TTL so GitHub updates show up within ~a minute."""
@@ -87,6 +98,7 @@ def load_menu() -> list[dict]:
                     "description": str(entry.get("description", "")),
                     "image": str(entry.get("image", "")),
                     "options": [str(o) for o in entry.get("options", [])],
+                    "sizes": parse_sizes(entry.get("sizes", [])),
                 }
             )
         except (KeyError, TypeError, ValueError):
@@ -272,14 +284,20 @@ def set_value(key: str, value):
     st.session_state[key] = value
 
 
-def add_item(item_id: str, name: str, has_options: bool = False):
-    """Cart keys are 'id' or 'id::option' so each sub-option is its own cart line."""
-    key = item_id
-    label = name
+def add_item(item_id: str, name: str, has_options: bool = False, has_sizes: bool = False):
+    """Cart keys are 'id', 'id::option', 'id::size' or 'id::option::size' so each variant is its own cart line."""
+    parts = [item_id]
+    labels = []
     if has_options:
-        choice = st.session_state.get(f"opt_{item_id}")
-        key = f"{item_id}::{choice}"
-        label = f"{name} ({choice})"
+        choice = str(st.session_state.get(f"opt_{item_id}"))
+        parts.append(choice)
+        labels.append(choice)
+    if has_sizes:
+        size = str(st.session_state.get(f"size_{item_id}"))
+        parts.append(size)
+        labels.append(size)
+    key = "::".join(parts)
+    label = f"{name} ({', '.join(labels)})" if labels else name
     cart = st.session_state.cart
     cart[key] = cart.get(key, 0) + 1
     st.toast(f"{label} sepete eklendi", icon="☕")
@@ -334,13 +352,20 @@ def cart_lines(menu: list[dict]):
     by_id = {i["id"]: i for i in menu}
     lines = []
     for key, q in st.session_state.cart.items():
-        base, _, opt = key.partition("::")
+        base, *rest = key.split("::")
         if base not in by_id:
             continue
         item = dict(by_id[base])
-        item["id"] = key  # unique per option, used for widget keys and cart updates
-        if opt:
-            item["name"] = f"{item['name']} ({opt})"
+        labels = []
+        if item["options"] and rest:
+            labels.append(rest.pop(0))
+        if item["sizes"] and rest:
+            size_name = rest.pop(0)
+            labels.append(size_name)
+            item["price"] += next((s["extra"] for s in item["sizes"] if s["name"] == size_name), 0.0)
+        item["id"] = key  # unique per variant, used for widget keys and cart updates
+        if labels:
+            item["name"] = f"{item['name']} ({', '.join(labels)})"
         lines.append((item, q))
     subtotal = sum(item["price"] * qty for item, qty in lines)
     return lines, subtotal
@@ -917,11 +942,17 @@ def render_filters(menu: list[dict]):
 
 
 def render_card(item: dict):
+    size_names = [s["name"] for s in item["sizes"]]
+    size_extras = {s["name"]: s["extra"] for s in item["sizes"]}
+    price = item["price"]
+    if size_names:  # price tag follows the selected size
+        price += size_extras.get(st.session_state.get(f"size_{item['id']}", size_names[0]), 0.0)
+
     chips = "".join(f'<span class="chip">{html.escape(t)}</span>' for t in item["special_tags"])
     card = (
         f'<div class="img-wrap"><img class="card-img" src="{image_src(item["image"])}" alt="{html.escape(item["name"])}"></div>'
         f'<div class="card-top"><span class="card-title">{html.escape(item["name"])}</span>'
-        f'<span class="price-tag">{money(item["price"])}</span></div>'
+        f'<span class="price-tag">{money(price)}</span></div>'
         f'<div class="card-desc">{html.escape(item["description"])}</div>'
         f'<div class="chips">{chips}</div>'
     )
@@ -930,8 +961,11 @@ def render_card(item: dict):
         if item["options"]:
             st.radio("Seçenek", item["options"], key=f"opt_{item['id']}", horizontal=True,
                      label_visibility="collapsed")
+        if size_names:  # size picker sits below the item choice
+            st.radio("Boyut", size_names, key=f"size_{item['id']}", horizontal=True, label_visibility="collapsed",
+                     format_func=lambda n: f"{n} (+{money(size_extras[n])})" if size_extras[n] else n)
         st.button("Sepete Ekle", key=f"add_{item['id']}", type="primary", use_container_width=True,
-                  on_click=add_item, args=(item["id"], item["name"], bool(item["options"])))
+                  on_click=add_item, args=(item["id"], item["name"], bool(item["options"]), bool(size_names)))
 
 
 def render_menu(menu: list[dict], categories: list[str]):
