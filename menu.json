@@ -6,7 +6,7 @@
       "name": "Yumurta",
       "category": "Yan Yemek",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/yumurta.jpg"
     },
@@ -15,7 +15,7 @@
       "name": "Salata (çilek, mısır, soğan, brokoli)",
       "category": "Yan Yemek",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "Çilek, mısır, soğan ve brokoli ile hazırlanan salata.",
       "image": "images/salata-cilek.jpg"
     },
@@ -24,7 +24,7 @@
       "name": "Salata (karpuz, mısır, soğan, brokoli)",
       "category": "Yan Yemek",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "Karpuz, mısır, soğan ve brokoli ile hazırlanan salata.",
       "image": "images/salata-karpuz.jpg"
     },
@@ -33,7 +33,7 @@
       "name": "Mısır Çorbası",
       "category": "Çorbalar",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/corba-misir.jpg"
     },
@@ -42,7 +42,7 @@
       "name": "Soğan Çorbası",
       "category": "Çorbalar",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/corba-sogan.jpg"
     },
@@ -51,7 +51,7 @@
       "name": "Brokoli Çorbası",
       "category": "Çorbalar",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/corba-brokoli.jpg"
     },
@@ -60,7 +60,7 @@
       "name": "Ramen",
       "category": "Çorbalar",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/ramen.jpg"
     },
@@ -71,7 +71,7 @@
       "special_tags": [
         "Spesial"
       ],
-      "price": null,
+      "price": 0,
       "description": "Yumurta, soğan, mısır ve brokoli seçeneklerinden seçiminizle hazırlanır.",
       "options": [
         "Yumurta",
@@ -86,7 +86,7 @@
       "name": "Karpuz Tatlısı",
       "category": "Tatlılar",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/karpuz-tatlisi.jpg"
     },
@@ -95,7 +95,7 @@
       "name": "Kurabiye",
       "category": "Tatlılar",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "Tarçınlı veya çikolatalı.",
       "options": [
         "Tarçın",
@@ -108,7 +108,7 @@
       "name": "Karpuz",
       "category": "Tatlılar",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/karpuz.jpg"
     },
@@ -117,7 +117,7 @@
       "name": "Çilek",
       "category": "Tatlılar",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/cilek.jpg"
     },
@@ -126,7 +126,7 @@
       "name": "Cupcake",
       "category": "Tatlılar",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/cupcake.jpg"
     },
@@ -135,7 +135,7 @@
       "name": "Fantalimon",
       "category": "İçecekler",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/fantalimon.jpg"
     },
@@ -144,7 +144,7 @@
       "name": "Cola",
       "category": "İçecekler",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/cola.jpg"
     },
@@ -153,7 +153,7 @@
       "name": "Çay",
       "category": "İçecekler",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/cay.jpg"
     },
@@ -162,7 +162,7 @@
       "name": "Kahve",
       "category": "İçecekler",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/kahve.jpg"
     },
@@ -171,7 +171,7 @@
       "name": "Su",
       "category": "İçecekler",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/su.jpg"
     },
@@ -180,7 +180,7 @@
       "name": "Meyve Suyu",
       "category": "İçecekler",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/meyvesuyu.jpg"
     },
@@ -189,7 +189,7 @@
       "name": "Sıcak Çikolata",
       "category": "İçecekler",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/sicak-cikolata.jpg"
     },
@@ -198,7 +198,7 @@
       "name": "Ihlamur",
       "category": "İçecekler",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/ihlamur.jpg"
     },
@@ -207,7 +207,7 @@
       "name": "Süt",
       "category": "İçecekler",
       "special_tags": [],
-      "price": null,
+      "price": 0,
       "description": "",
       "image": "images/sut.jpg"
     }
