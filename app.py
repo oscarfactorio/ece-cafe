@@ -633,6 +633,14 @@ h1, h2, h3, h4 { font-family: 'Fraunces', serif !important; color: @@ESP@@; lett
 .pi-mark.wait::before { content: ""; position: absolute; left: 50%; top: 50%; width: 2px; height: 8px; margin: -8px 0 0 -1px;
     background: @@ESP@@; border-radius: 1px; transform-origin: 50% 100%; animation: spin 3s linear infinite; }
 
+/* kitchen header: title left, revenue top right */
+.k-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.k-rev { text-align: right; background: @@CHAMP@@; border: 1.5px solid @@PASTEL@@; border-radius: 16px; padding: .5rem 1rem;
+    animation: fadeUp .6s cubic-bezier(.2,.7,.3,1) backwards; }
+.k-rev-label { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+.k-rev-amt { display: inline-block; font-family: 'Fraunces', serif; font-size: 1.7rem; font-weight: 600; line-height: 1.15; }
+.k-rev-amt.a { animation: bumpA .45s; } .k-rev-amt.b { animation: bumpB .45s; }
+.k-rev-sub { font-size: .75rem; font-weight: 600; opacity: .7; }
 /* kitchen order cards: big, readable, item list scrolls inside the card */
 [class*="st-key-panel_order_"] { padding: 1.4rem 1.4rem 1.5rem; gap: .9rem !important; margin-bottom: .6rem; }
 .k-head { display: flex; justify-content: space-between; align-items: baseline; }
@@ -1251,6 +1259,15 @@ def kitchen_orders():
     active = [o for o in orders if status_of(o) == "new"]
     finished = [o for o in orders if status_of(o) != "new"]
 
+    # money gained: every order that wasn't cancelled (pending + ready)
+    paid = [o for o in orders if status_of(o) != "cancelled"]
+    revenue = sum(float(o.get("total", 0)) for o in paid)
+    st.markdown(
+        '<div class="k-top"><div class="co-heading">Mutfak</div>'
+        '<div class="k-rev"><div class="k-rev-label">Toplam kazanç</div>'
+        f'<div class="k-rev-amt {parity(int(revenue * 100))}">{money(revenue)}</div>'
+        f'<div class="k-rev-sub">{len(paid)} sipariş</div></div></div>', unsafe_allow_html=True)
+
     # sound when a new order arrives (first load just records the count)
     seen = st.session_state.get("k_seen")
     if seen is None:
@@ -1309,8 +1326,8 @@ def kitchen_orders():
 
 
 def render_kitchen():
-    st.markdown('<div class="co-heading">Mutfak</div>', unsafe_allow_html=True)
     if not st.session_state.get("kitchen_ok"):
+        st.markdown('<div class="co-heading">Mutfak</div>', unsafe_allow_html=True)
         pin = st.text_input("PIN", type="password", max_chars=12)
         if pin:
             if pin == kitchen_pin():
