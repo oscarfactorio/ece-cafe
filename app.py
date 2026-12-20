@@ -744,10 +744,13 @@ UNLOCK_JS = """
 
 def run_js(code: str):
     """Run a small script in a hidden iframe (st.iframe on new Streamlit, components.html on old)."""
-    if hasattr(st, "iframe"):
-        st.iframe(code, height=1)
-    else:
-        components.html(code, height=0)
+    try:
+        if hasattr(st, "iframe"):
+            st.iframe(code, height=1)
+        else:
+            components.html(code, height=0)
+    except Exception:
+        pass  # sound/confetti are extras; never let them break the page
 
 
 def play_sound(kind: str):
@@ -899,21 +902,6 @@ def choice_pills(label: str, container_key: str, state_key: str, options: list[s
                       on_click=set_value, args=(state_key, opt))
 
 
-def payment_visual(method: str, name: str):
-    if method == "Tap to Pay":
-        st.markdown(
-            '<div class="tapcard"><div class="tap-wrap"><b></b><b></b><b></b><i></i></div>'
-            '<span>Hold your phone near the reader</span></div>'
-            '<div class="demo-note">Demo only — nothing is charged.</div>', unsafe_allow_html=True)
-    else:
-        holder = html.escape((name or "Ece Cafe Guest").upper()[:24])
-        st.markdown(
-            '<div class="vcard"><div class="v-top"><span>Ece Cafe</span><span class="v-chip"></span></div>'
-            '<div class="v-num">••••&nbsp;&nbsp;••••&nbsp;&nbsp;••••&nbsp;&nbsp;4242</div>'
-            f'<div class="v-bot"><span>{holder}</span><span>Demo card</span></div></div>'
-            '<div class="demo-note">Demo only — no real card details are collected.</div>', unsafe_allow_html=True)
-
-
 def render_checkout(menu: list[dict]):
     lines, subtotal = cart_lines(menu)
     if not lines:
@@ -935,7 +923,6 @@ def render_checkout(menu: list[dict]):
             choice_pills("Order type", "pills_type", "co_type", ORDER_TYPES)
             choice_pills("Add a tip", "pills_tip", "co_tip", list(TIP_OPTIONS))
             choice_pills("Pay with", "pills_method", "co_method", PAY_METHODS)
-            payment_visual(st.session_state.co_method, (st.session_state.get("field_name") or "").strip())
     with right:
         with st.container(key="panel_summary"):
             st.markdown('<div class="panel-title">Order summary</div>', unsafe_allow_html=True)
@@ -954,7 +941,6 @@ def render_checkout(menu: list[dict]):
             with st.container(key="bigbtn_pay"):
                 st.button(f"Pay {money(total)}", type="primary", on_click=start_payment,
                           args=(receipt_lines, subtotal, tip, total), use_container_width=True)
-            st.markdown('<div class="secure-note">Secure demo checkout</div>', unsafe_allow_html=True)
 
 
 def render_processing():
@@ -989,7 +975,7 @@ def order_status(order_no: str):
                     f'{html.escape(order_no)} numaralı siparişiniz iptal edildi. Lütfen kasaya başvurun.</div></div>',
                     unsafe_allow_html=True)
     else:
-        st.markdown('<div style="text-align:center"><div class="eta">Hazırlanıyor · Sipariş numaranızı Ece’ye gösterin</div></div>',
+        st.markdown('<div style="text-align:center"><div class="eta">Hazırlanıyor</div></div>',
                     unsafe_allow_html=True)
 
 
