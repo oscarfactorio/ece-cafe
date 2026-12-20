@@ -3,6 +3,9 @@
 Menu content lives in menu.json (+ images/). Edit those on GitHub; no code changes needed.
 
 Flow: browse menu -> checkout page -> animated "processing" -> success screen with confetti.
+After payment the green tick turns into a yellow clock while the kitchen works. The kitchen can mark
+each item ready (the customer's list ticks off item by item), and pressing the final "ready" button
+brings back the big green tick.
 Payment is a mock: no card data is collected or sent anywhere.
 """
 
@@ -35,7 +38,7 @@ LIGHT = "#FF8FAB"       # secondary buttons, hover, price tags
 WATERMELON = "#FB6F92"  # primary CTAs, active pills, headings
 ESPRESSO = "#3D1E26"    # primary text
 EMERALD = "#2ECC71"     # payment success
-GOLD = "#F4C95D"        # confetti coins only
+GOLD = "#F4C95D"        # confetti coins + waiting clock
 
 TOKENS = {
     "BLUSH": BLUSH, "CHAMP": CHAMPAGNE, "PASTEL": PASTEL, "LIGHT": LIGHT,
@@ -147,6 +150,15 @@ def status_of(o: dict) -> str:
     return "ready" if o.get("done") else "new"
 
 
+def items_ready_of(o: dict) -> list[bool]:
+    """Per-item ready flags. Works for orders saved before per-item tracking existed."""
+    n = len(o.get("lines", []))
+    if status_of(o) == "ready":
+        return [True] * n
+    flags = list(o.get("ready") or [])
+    return flags if len(flags) == n else [False] * n
+
+
 def save_order(receipt: dict):
     store = order_store()
     with store["lock"]:
@@ -156,6 +168,7 @@ def save_order(receipt: dict):
             "type": receipt["type"],
             "method": receipt["method"],
             "lines": [(n, q) for n, q, _ in receipt["lines"]],
+            "ready": [False] * len(receipt["lines"]),  # one flag per item line
             "total": receipt["total"],
             "time": datetime.now(TR_TZ).strftime("%H:%M"),
             "status": "new",  # new | ready | cancelled
@@ -168,7 +181,21 @@ def set_status(order_no: str, status: str):
         for o in store["orders"]:
             if o.get("no") == order_no:
                 o["status"] = status
+                if status == "ready":  # final "ready" ticks every item as well
+                    o["ready"] = [True] * len(o["lines"])
     st.session_state.pop("cancel_ask", None)
+
+
+def set_item_ready(order_no: str, idx: int, value: bool):
+    """Kitchen marks a single item of an order as ready (or undoes it)."""
+    store = order_store()
+    with store["lock"]:
+        for o in store["orders"]:
+            if o.get("no") == order_no and status_of(o) == "new":
+                flags = items_ready_of(o)
+                if 0 <= idx < len(flags):
+                    flags[idx] = value
+                    o["ready"] = flags
 
 
 def ask_cancel(order_no: str):
@@ -179,13 +206,14 @@ def clear_cancel_ask():
     st.session_state.pop("cancel_ask", None)
 
 
-def order_status_of(order_no: str):
+def order_snapshot(order_no: str):
+    """(status, item flags, lines) for one order, or (None, [], []) if it no longer exists."""
     store = order_store()
     with store["lock"]:
         for o in store["orders"]:
             if o.get("no") == order_no:
-                return status_of(o)
-    return None
+                return status_of(o), items_ready_of(o), [tuple(l) for l in o["lines"]]
+    return None, [], []
 
 
 def kitchen_pin() -> str:
@@ -356,6 +384,8 @@ CSS = """
 @keyframes dotPulse { 0% { box-shadow: 0 0 0 0 @@WM@@88; } 100% { box-shadow: 0 0 0 10px @@WM@@00; } }
 @keyframes lineFill { from { width: 0; } to { width: 100%; } }
 @keyframes tapRing  { 0% { scale: .4; opacity: .9; } 100% { scale: 1.6; opacity: 0; } }
+@keyframes iconOut  { to { opacity: 0; scale: .5; } }
+@keyframes iconIn   { from { opacity: 0; scale: .5; } to { opacity: 1; scale: 1; } }
 
 /* ---------- strip Streamlit chrome ---------- */
 #MainMenu, header, footer, [data-testid="stToolbar"], [data-testid="stDecoration"],
@@ -552,6 +582,32 @@ h1, h2, h3, h4 { font-family: 'Fraunces', serif !important; color: @@ESP@@; lett
 .hero-title { font-family: 'Fraunces', serif; font-size: 2.2rem; font-weight: 600; animation: fadeUp .6s .5s backwards; }
 .hero-sub { font-size: 1rem; margin-top: .2rem; animation: fadeUp .6s .65s backwards; }
 .eta.ready { background: @@EMER@@; border-color: @@EMER@@; font-size: 1.05rem; padding: .6rem 1.3rem; animation: popIn .6s cubic-bezier(.2,.7,.3,1), glow 2.2s .6s ease-in-out infinite alternate; }
+
+/* status icon: green tick -> yellow clock while the kitchen works */
+.status-stack { position: relative; width: 120px; height: 120px; margin: .4rem auto 1rem; }
+.status-stack .check-wrap { position: absolute; inset: 0; margin: 0; }
+.status-stack.wait .check-wrap { animation: iconOut .5s 2.6s ease forwards; }   /* tick stays ~2.6s */
+.clock { position: absolute; inset: 0; width: 120px; height: 120px; opacity: 0; }
+.status-stack.wait .clock { animation: iconIn .6s 2.9s cubic-bezier(.2,.7,.3,1) forwards; }
+.clk-face { fill: @@GOLD@@; stroke: @@ESP@@; stroke-width: 5; }
+.clk-tick { stroke: @@ESP@@; stroke-width: 4; stroke-linecap: round; fill: none; }
+.clk-hand { stroke: @@ESP@@; stroke-width: 6; stroke-linecap: round; transform-box: view-box; transform-origin: 60px 60px; }
+.clk-min  { animation: spin 5s linear infinite; }
+.clk-hour { animation: spin 60s linear infinite; }
+
+/* customer item checklist */
+.pi-list { max-width: 360px; margin: .2rem auto 1rem; display: grid; gap: .45rem; text-align: left; }
+.pi-item { display: flex; align-items: center; gap: .7rem; font-size: 1rem; font-weight: 600; padding: .45rem .8rem;
+    background: @@BLUSH@@; border: 1.5px solid @@PASTEL@@; border-radius: 12px; transition: border-color .4s; }
+.pi-item.done { border-color: @@EMER@@; }
+.pi-item.done .pi-name { opacity: .65; }
+.pi-mark { position: relative; flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: .85rem; font-weight: 800; }
+.pi-mark.ok { background: @@EMER@@; color: #fff; animation: popIn .45s cubic-bezier(.2,.7,.3,1); }
+.pi-mark.wait { background: @@GOLD@@; border: 1.5px solid @@ESP@@55; }
+.pi-mark.wait::before { content: ""; position: absolute; left: 50%; top: 50%; width: 2px; height: 8px; margin: -8px 0 0 -1px;
+    background: @@ESP@@; border-radius: 1px; transform-origin: 50% 100%; animation: spin 3s linear infinite; }
+
 /* kitchen order cards: big, readable, item list scrolls inside the card */
 [class*="st-key-panel_order_"] { padding: 1.4rem 1.4rem 1.5rem; gap: .9rem !important; margin-bottom: .6rem; }
 .k-head { display: flex; justify-content: space-between; align-items: baseline; }
@@ -565,7 +621,16 @@ h1, h2, h3, h4 { font-family: 'Fraunces', serif !important; color: @@ESP@@; lett
 .k-item { display: flex; gap: .7rem; font-size: 1.3rem; padding: .6rem 0; border-bottom: 1.5px dashed @@PASTEL@@; line-height: 1.3; }
 .k-item:last-child { border-bottom: 0; }
 .k-item b { color: @@WM@@; min-width: 2.4rem; }
+.k-item.done { opacity: .55; }
+.k-item.done span { text-decoration: line-through; }
+.k-item.done::before { content: "✓"; color: @@EMER@@; font-weight: 800; }
+/* kitchen: one row per item (text + its own ready button) */
+[class*="st-key-kitem_"] { background: @@BLUSH@@; border: 1.5px solid @@PASTEL@@; border-radius: 14px; padding: .35rem .8rem; gap: 0 !important; }
+[class*="st-key-kitem_"] .k-item { border-bottom: 0; padding: .3rem 0; font-size: 1.2rem; }
+[class*="st-key-kitem_"] [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; align-items: center; gap: .5rem !important; }
+[class*="st-key-kitem_"] [data-testid="stColumn"] { min-width: 0 !important; }
 [class*="st-key-panel_order_"] .stButton > button { min-height: 58px; font-size: 1.15rem; }
+[class*="st-key-panel_order_"] [class*="st-key-kitem_"] .stButton > button { min-height: 46px; font-size: 1rem; }
 .eta.cancelled { background: @@RED@@; border-color: @@RED@@; color: #fff; font-size: 1.02rem; padding: .6rem 1.3rem;
     animation: popIn .6s cubic-bezier(.2,.7,.3,1); }
 .cross { width: 96px; height: 96px; display: block; margin: .6rem auto .4rem; }
@@ -734,6 +799,7 @@ SOUND_JS = """
     const SOUNDS = {
       success: [[523, 0, .16, 'sine'], [659, .14, .16, 'sine'], [784, .28, .16, 'sine'], [1047, .42, .5, 'sine']],
       new:     [[880, 0, .18, 'sine'], [1175, .2, .45, 'sine']],
+      item:    [[784, 0, .12, 'sine'], [988, .12, .3, 'sine']],
       ready:   [[659, 0, .16, 'sine'], [784, .16, .16, 'sine'], [988, .32, .16, 'sine'], [1319, .48, .6, 'sine']],
       cancel:  [[392, 0, .25, 'triangle'], [294, .28, .5, 'triangle']]
     };
@@ -1038,26 +1104,69 @@ def render_processing():
 # ----------------------------------------------------------------------------
 CROSS_SVG = ('<svg class="cross" viewBox="0 0 120 120"><circle class="c-bg" cx="60" cy="60" r="52"/>'
              '<path class="c-x" d="M42 42l36 36M78 42l-36 36"/></svg>')
+CHECK_HTML = ('<div class="check-wrap"><svg class="check" viewBox="0 0 120 120"><circle class="c-bg" cx="60" cy="60" r="52"/>'
+              '<path class="c-tick" d="M36 62l17 17 32-36"/></svg></div>')
+CLOCK_SVG = ('<svg class="clock" viewBox="0 0 120 120"><circle class="clk-face" cx="60" cy="60" r="52"/>'
+             '<path class="clk-tick" d="M60 14v8M60 98v8M14 60h8M98 60h8"/>'
+             '<line class="clk-hand clk-hour" x1="60" y1="60" x2="60" y2="38"/>'
+             '<line class="clk-hand clk-min" x1="60" y1="60" x2="60" y2="26"/>'
+             f'<circle cx="60" cy="60" r="5" fill="{ESPRESSO}"/></svg>')
 
 
 @st.fragment(run_every=3)
-def order_status(order_no: str):
-    """Polls the shared store so the customer sees when the kitchen changes their order."""
-    status = order_status_of(order_no) or "new"
+def order_status(order_no: str, thanks: str, fallback_lines: list):
+    """Polls the shared store.
+
+    Waiting:  green tick (stays ~2.6s) -> yellow clock, items listed with their own clock/tick.
+    Ready:    every item ticked and the big green tick comes back with the pick-up message.
+    """
+    status, flags, lines = order_snapshot(order_no)
+    if status is None:  # order vanished (e.g. app restarted): behave as "still preparing"
+        status, lines = "new", fallback_lines
+        flags = [False] * len(lines)
+    n_ready = sum(flags)
+
+    # sounds: whole order ready / cancelled, or one more item finished
     seen = st.session_state.setdefault("announced", {})
     if seen.get(order_no, "new") != status:
         seen[order_no] = status
         play_sound("ready" if status == "ready" else "cancel")
+    items_seen = st.session_state.setdefault("items_seen", {})
+    prev = items_seen.get(order_no, 0)
+    items_seen[order_no] = n_ready
+    if status == "new" and n_ready > prev:
+        play_sound("item")
+
+    if status == "ready":
+        icon, sub = f'<div class="status-stack">{CHECK_HTML}</div>', "Siparişiniz hazır, afiyet olsun!"
+    elif status == "cancelled":
+        icon, sub = CROSS_SVG, ""
+    else:
+        icon = f'<div class="status-stack wait">{CHECK_HTML}{CLOCK_SVG}</div>'
+        sub = f"{thanks} Siparişinizi hazırlıyoruz."
+
+    # Separate markdown blocks: the icon HTML stays identical while only the checklist changes,
+    # so the tick -> clock animation is not restarted on every poll.
+    st.markdown(f'<div class="hero">{icon}<div class="hero-title">Sipariş {html.escape(order_no)}</div>'
+                f'<div class="hero-sub">{sub}</div></div>', unsafe_allow_html=True)
+
+    if len(lines) > 1 and status != "cancelled":
+        rows = "".join(
+            f'<div class="pi-item{" done" if f else ""}"><div class="pi-mark {"ok" if f else "wait"}">{"✓" if f else ""}</div>'
+            f'<span class="pi-name">{q} × {html.escape(n)}</span></div>'
+            for (n, q), f in zip(lines, flags))
+        st.markdown(f'<div class="pi-list">{rows}</div>', unsafe_allow_html=True)
 
     if status == "ready":
         st.markdown(f'<div style="text-align:center"><div class="eta ready">Siparişiniz hazır! Lütfen {html.escape(order_no)} '
                     'numaralı siparişinizi tezgahtan teslim alın.</div></div>', unsafe_allow_html=True)
     elif status == "cancelled":
-        st.markdown(f'<div style="text-align:center">{CROSS_SVG}<div class="eta cancelled">İptal edildi · '
+        st.markdown(f'<div style="text-align:center"><div class="eta cancelled">İptal edildi · '
                     f'{html.escape(order_no)} numaralı siparişiniz iptal edildi. Lütfen kasaya başvurun.</div></div>',
                     unsafe_allow_html=True)
     else:
-        st.markdown('<div style="text-align:center"><div class="eta">Hazırlanıyor</div></div>',
+        extra = f" · {n_ready}/{len(lines)} ürün hazır" if len(lines) > 1 else ""
+        st.markdown(f'<div style="text-align:center"><div class="eta">Hazırlanıyor{extra}</div></div>',
                     unsafe_allow_html=True)
 
 
@@ -1073,10 +1182,6 @@ def render_success():
 
     name = html.escape(r["name"]) if r["name"] else ""
     thanks = f"Teşekkürler {name}!" if name else "Teşekkürler!"
-    check = ('<div class="check-wrap"><svg class="check" viewBox="0 0 120 120"><circle class="c-bg" cx="60" cy="60" r="52"/>'
-             '<path class="c-tick" d="M36 62l17 17 32-36"/></svg></div>')
-    hero = (f'<div class="hero">{check}<div class="hero-title">Sipariş {r["order_no"]}</div>'
-            f'<div class="hero-sub">{thanks} Siparişinizi hazırlıyoruz.</div></div>')
 
     rows = "".join(
         f'<div class="r-line" style="animation-delay:{0.7 + i * 0.12:.2f}s"><span>{qty} × {html.escape(n)}</span><span>{money(sub)}</span></div>'
@@ -1093,8 +1198,7 @@ def render_success():
     left, right = st.columns([1.15, 1], gap="large")
     with left:
         with st.container(key="panel_hero"):
-            st.markdown(hero, unsafe_allow_html=True)
-            order_status(r["order_no"])
+            order_status(r["order_no"], thanks, [(n, q) for n, q, _ in r["lines"]])
             with st.container(key="bigbtn_neworder"):
                 st.button("Yeni Sipariş Ver", type="primary", on_click=new_order, use_container_width=True)
     with right:
@@ -1127,15 +1231,30 @@ def kitchen_orders():
     if not active:
         st.info("Şu an bekleyen sipariş yok.")
     for o in active:  # oldest first
-        items = "".join(f'<div class="k-item"><b>{q}×</b> <span>{html.escape(n)}</span></div>' for n, q in o["lines"])
+        flags = items_ready_of(o)
+        multi = len(o["lines"]) > 1
         who = html.escape(o["name"]) if o["name"] else "İsimsiz"
+        progress = f'<span>{sum(flags)}/{len(flags)} hazır</span>' if multi else ""
         with st.container(key=f"panel_order_{o['no']}"):
             st.markdown(
                 f'<div class="k-head"><span class="k-no">{o["no"]}</span><span class="k-time">{o["time"]}</span></div>'
                 f'<div class="k-name">{who}</div>'
                 f'<div class="k-meta"><span>{html.escape(tr_label(o["type"]))}</span><span>{html.escape(tr_label(o["method"]))}</span>'
-                f'<span>{money(o["total"])}</span></div>'
-                f'<div class="k-items">{items}</div>', unsafe_allow_html=True)
+                f'<span>{money(o["total"])}</span>{progress}</div>', unsafe_allow_html=True)
+
+            if multi:  # one row per item, each with its own ready button
+                for i, ((n, q), done) in enumerate(zip(o["lines"], flags)):
+                    with st.container(key=f"kitem_{o['no']}_{i}"):
+                        c1, c2 = st.columns([3, 1.3], gap="small")
+                        c1.markdown(f'<div class="k-item{" done" if done else ""}"><b>{q}×</b> <span>{html.escape(n)}</span></div>',
+                                    unsafe_allow_html=True)
+                        c2.button("Geri al" if done else "Hazır", key=f"item_{o['no']}_{i}",
+                                  type="secondary" if done else "primary", use_container_width=True,
+                                  on_click=set_item_ready, args=(o["no"], i, not done))
+            else:
+                items = "".join(f'<div class="k-item"><b>{q}×</b> <span>{html.escape(n)}</span></div>' for n, q in o["lines"])
+                st.markdown(f'<div class="k-items">{items}</div>', unsafe_allow_html=True)
+
             if st.session_state.get("cancel_ask") == o["no"]:
                 st.markdown('<div class="cart-name">Bu siparişi iptal etmek istediğinize emin misiniz?</div>', unsafe_allow_html=True)
                 c1, c2 = st.columns(2)
@@ -1144,8 +1263,8 @@ def kitchen_orders():
                 c2.button("Vazgeç", key=f"cancel_no_{o['no']}", use_container_width=True, on_click=clear_cancel_ask)
             else:
                 c1, c2 = st.columns(2)
-                c1.button("Hazır ✓", key=f"done_{o['no']}", type="primary", use_container_width=True,
-                          on_click=set_status, args=(o["no"], "ready"))
+                c1.button("Tümü hazır ✓" if multi else "Hazır ✓", key=f"done_{o['no']}", type="primary",
+                          use_container_width=True, on_click=set_status, args=(o["no"], "ready"))
                 c2.button("İptal edildi", key=f"cancel_{o['no']}", use_container_width=True,
                           on_click=ask_cancel, args=(o["no"],))
     if finished:
