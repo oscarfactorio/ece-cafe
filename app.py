@@ -1156,7 +1156,7 @@ CLOCK_SVG = ('<svg class="clock" viewBox="0 0 120 120"><circle class="clk-face" 
 
 
 @st.fragment(run_every=3)
-def order_status(order_no: str, thanks: str, fallback_lines: list):
+def order_status(order_no: str, thanks: str, fallback_lines: list, order_type: str = "Gel Al"):
     """Polls the shared store.
 
     Waiting:  green tick (stays ~2.6s) -> yellow clock, items listed with their own clock/tick.
@@ -1167,6 +1167,7 @@ def order_status(order_no: str, thanks: str, fallback_lines: list):
         status, lines = "new", fallback_lines
         flags = [False] * len(lines)
     n_ready = sum(flags)
+    dine_in = tr_label(order_type) == "Yerinde"
 
     # sounds: whole order ready / cancelled, or one more item finished
     seen = st.session_state.setdefault("announced", {})
@@ -1180,7 +1181,8 @@ def order_status(order_no: str, thanks: str, fallback_lines: list):
         play_sound("item")
 
     if status == "ready":
-        icon, sub = f'<div class="status-stack">{CHECK_HTML}</div>', "Siparişiniz hazır, afiyet olsun!"
+        icon = f'<div class="status-stack">{CHECK_HTML}</div>'
+        sub = "Siparişiniz hazır, masanıza getiriyoruz!" if dine_in else "Siparişiniz hazır, afiyet olsun!"
     elif status == "cancelled":
         icon, sub = CROSS_SVG, ""
     else:
@@ -1200,8 +1202,9 @@ def order_status(order_no: str, thanks: str, fallback_lines: list):
         st.markdown(f'<div class="pi-list">{rows}</div>', unsafe_allow_html=True)
 
     if status == "ready":
-        st.markdown(f'<div style="text-align:center"><div class="eta ready">Siparişiniz hazır! Lütfen {html.escape(order_no)} '
-                    'numaralı siparişinizi tezgahtan teslim alın.</div></div>', unsafe_allow_html=True)
+        msg = (f"Siparişiniz hazır! {html.escape(order_no)} numaralı siparişiniz masanıza getiriliyor." if dine_in else
+               f"Siparişiniz hazır! Lütfen {html.escape(order_no)} numaralı siparişinizi tezgahtan teslim alın.")
+        st.markdown(f'<div style="text-align:center"><div class="eta ready">{msg}</div></div>', unsafe_allow_html=True)
     elif status == "cancelled":
         st.markdown(f'<div style="text-align:center"><div class="eta cancelled">İptal edildi · '
                     f'{html.escape(order_no)} numaralı siparişiniz iptal edildi. Lütfen kasaya başvurun.</div></div>',
@@ -1240,7 +1243,7 @@ def render_success():
     left, right = st.columns([1.15, 1], gap="large")
     with left:
         with st.container(key="panel_hero"):
-            order_status(r["order_no"], thanks, [(n, q) for n, q, _ in r["lines"]])
+            order_status(r["order_no"], thanks, [(n, q) for n, q, _ in r["lines"]], r["type"])
             with st.container(key="bigbtn_neworder"):
                 st.button("Yeni Sipariş Ver", type="primary", on_click=new_order, use_container_width=True)
     with right:
