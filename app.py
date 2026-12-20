@@ -133,6 +133,13 @@ def next_order_no() -> str:
         return f"EC-{store['counter']:03d}"
 
 
+def status_of(o: dict) -> str:
+    """Works for orders saved by older versions of the app (which had 'done' instead of 'status')."""
+    if "status" in o:
+        return o["status"]
+    return "ready" if o.get("done") else "new"
+
+
 def save_order(receipt: dict):
     store = order_store()
     with store["lock"]:
@@ -152,7 +159,7 @@ def set_status(order_no: str, status: str):
     store = order_store()
     with store["lock"]:
         for o in store["orders"]:
-            if o["no"] == order_no:
+            if o.get("no") == order_no:
                 o["status"] = status
     st.session_state.pop("cancel_ask", None)
 
@@ -169,8 +176,8 @@ def order_status_of(order_no: str):
     store = order_store()
     with store["lock"]:
         for o in store["orders"]:
-            if o["no"] == order_no:
-                return o["status"]
+            if o.get("no") == order_no:
+                return status_of(o)
     return None
 
 
@@ -1028,8 +1035,8 @@ STATUS_LABEL = {"ready": "Hazır", "cancelled": "İptal edildi"}
 @st.fragment(run_every=3)
 def kitchen_orders():
     orders = list(order_store()["orders"])
-    active = [o for o in orders if o["status"] == "new"]
-    finished = [o for o in orders if o["status"] != "new"]
+    active = [o for o in orders if status_of(o) == "new"]
+    finished = [o for o in orders if status_of(o) != "new"]
 
     # sound when a new order arrives (first load just records the count)
     seen = st.session_state.get("k_seen")
@@ -1070,7 +1077,7 @@ def kitchen_orders():
         with st.expander(f"Tamamlananlar ({len(finished)})"):
             for o in reversed(finished[-20:]):
                 who = html.escape(o["name"]) if o["name"] else "İsimsiz"
-                st.markdown(f'{o["no"]} · {who} · {o["time"]} · **{STATUS_LABEL[o["status"]]}**')
+                st.markdown(f'{o["no"]} · {who} · {o["time"]} · **{STATUS_LABEL.get(status_of(o), "")}**')
 
 
 def render_kitchen():
