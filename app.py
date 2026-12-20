@@ -74,6 +74,7 @@ def load_menu() -> list[dict]:
                     "price": float(entry["price"]),
                     "description": str(entry.get("description", "")),
                     "image": str(entry.get("image", "")),
+                    "options": [str(o) for o in entry.get("options", [])],
                 }
             )
         except (KeyError, TypeError, ValueError):
@@ -111,7 +112,7 @@ def image_src(image: str) -> str:
 
 
 def money(value: float) -> str:
-    return f"${value:,.2f}"
+    return f"₺{value:,.2f}"
 
 
 # ----------------------------------------------------------------------------
@@ -161,10 +162,17 @@ def set_value(key: str, value):
     st.session_state[key] = value
 
 
-def add_item(item_id: str, name: str):
+def add_item(item_id: str, name: str, has_options: bool = False):
+    """Cart keys are 'id' or 'id::option' so each sub-option is its own cart line."""
+    key = item_id
+    label = name
+    if has_options:
+        choice = st.session_state.get(f"opt_{item_id}")
+        key = f"{item_id}::{choice}"
+        label = f"{name} ({choice})"
     cart = st.session_state.cart
-    cart[item_id] = cart.get(item_id, 0) + 1
-    st.toast(f"{name} added to your bag", icon="☕")
+    cart[key] = cart.get(key, 0) + 1
+    st.toast(f"{label} added to your bag", icon="☕")
 
 
 def change_qty(item_id: str, delta: int):
@@ -210,7 +218,16 @@ def new_order():
 
 def cart_lines(menu: list[dict]):
     by_id = {i["id"]: i for i in menu}
-    lines = [(by_id[i], q) for i, q in st.session_state.cart.items() if i in by_id]
+    lines = []
+    for key, q in st.session_state.cart.items():
+        base, _, opt = key.partition("::")
+        if base not in by_id:
+            continue
+        item = dict(by_id[base])
+        item["id"] = key  # unique per option, used for widget keys and cart updates
+        if opt:
+            item["name"] = f"{item['name']} ({opt})"
+        lines.append((item, q))
     subtotal = sum(item["price"] * qty for item, qty in lines)
     return lines, subtotal
 
@@ -343,6 +360,9 @@ h1, h2, h3, h4 { font-family: 'Fraunces', serif !important; color: @@ESP@@; lett
 .chip { font-size: .68rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
     border: 1.3px solid @@ESP@@55; border-radius: 999px; padding: .08rem .5rem; transition: background .25s, border-color .25s; }
 .chip:hover { background: @@PASTEL@@; border-color: @@ESP@@; }
+
+[data-testid="stRadio"] label p { font-size: .88rem; font-weight: 600; }
+[data-testid="stRadio"] [role="radiogroup"] { gap: .4rem 1rem; }
 
 /* ---------- panels (cart / checkout / hero) ---------- */
 [data-testid="stColumn"]:has([class*="st-key-cart_panel"]) { position: sticky; top: 1.2rem; align-self: flex-start; }
@@ -555,7 +575,7 @@ CONFETTI_JS = """
         } else {
           ctx.fillStyle = p.color; ctx.font = '800 ' + p.size + 'px "Plus Jakarta Sans", sans-serif';
         }
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', 0, 1); ctx.restore();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('₺', 0, 1); ctx.restore();
       }
       const alive = parts.some(p => p.y < c.height + 60);
       if (el < 14000 && (alive || el < 4200)) win.requestAnimationFrame(frame); else c.remove();
@@ -567,8 +587,7 @@ CONFETTI_JS = """
 """
 
 TICKER_ITEMS = [
-    "Small-batch coffee", "Ceremonial matcha", "Pastries baked each morning",
-    "Made with care", "Honey lavender, our signature", "Sit a while",
+    "Taze çorbalar", "Özel Bomba", "Tatlılar", "Sevgiyle hazırlandı", "Afiyet olsun",
 ]
 
 
@@ -594,7 +613,7 @@ def render_masthead(bag_count: int):
     st.markdown(
         '<div class="masthead"><div class="masthead-row"><div>'
         f'<div class="brand">Ece <em>Cafe</em>{steam}</div>'
-        '<div class="tagline">Small-batch coffee, ceremonial matcha &amp; pastries baked each morning.</div></div>'
+        '<div class="tagline">Taze çorbalar, tatlılar ve içecekler.</div></div>'
         f'<div class="bag">{BAG_SVG}<span class="bag-label">Your bag</span><span class="bag-count {parity(bag_count)}">{bag_count}</span></div>'
         '</div></div>',
         unsafe_allow_html=True,
@@ -636,8 +655,11 @@ def render_card(item: dict):
     )
     with st.container(key=f"card_{item['id']}"):
         st.markdown(card, unsafe_allow_html=True)
-        st.button("Add to Cart", key=f"add_{item['id']}", type="primary", use_container_width=True,
-                  on_click=add_item, args=(item["id"], item["name"]))
+        if item["options"]:
+            st.radio("Seçenek", item["options"], key=f"opt_{item['id']}", horizontal=True,
+                     label_visibility="collapsed")
+        st.button("Sepete Ekle", key=f"add_{item['id']}", type="primary", use_container_width=True,
+                  on_click=add_item, args=(item["id"], item["name"], bool(item["options"])))
 
 
 def render_menu(menu: list[dict], categories: list[str]):
