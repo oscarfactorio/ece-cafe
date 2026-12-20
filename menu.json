@@ -1,74 +1,31 @@
-[
-  {
-    "id": "latte-honey-lavender",
-    "name": "Honey Lavender Latte",
-    "category": "Coffee",
-    "special_tags": ["Signature"],
-    "price": 5.50,
-    "description": "Double espresso, steamed milk and a house-made lavender honey syrup.",
-    "image": "images/honey-lavender-latte.jpg"
-  },
-  {
-    "id": "cold-brew-vanilla",
-    "name": "Vanilla Bean Cold Brew",
-    "category": "Coffee",
-    "special_tags": ["Iced", "Vegan"],
-    "price": 4.75,
-    "description": "Twelve-hour steeped cold brew over ice with real vanilla bean and oat cream.",
-    "image": "images/cold-brew.jpg"
-  },
-  {
-    "id": "flat-white",
-    "name": "Flat White",
-    "category": "Coffee",
-    "special_tags": [],
-    "price": 4.25,
-    "description": "Velvety microfoam over a ristretto double shot. Simple and balanced.",
-    "image": "images/flat-white.jpg"
-  },
-  {
-    "id": "ceremonial-matcha",
-    "name": "Ceremonial Matcha Latte",
-    "category": "Matcha & Tea",
-    "special_tags": ["Signature", "Vegan"],
-    "price": 6.00,
-    "description": "Stone-ground Uji matcha whisked to order with your choice of oat or whole milk.",
-    "image": "images/matcha-latte.jpg"
-  },
-  {
-    "id": "strawberry-matcha",
-    "name": "Strawberry Matcha Cloud",
-    "category": "Matcha & Tea",
-    "special_tags": ["Iced", "Seasonal"],
-    "price": 6.75,
-    "description": "Macerated strawberries, iced matcha and a float of vanilla cream.",
-    "image": "images/strawberry-matcha.jpg"
-  },
-  {
-    "id": "rose-earl-grey",
-    "name": "Rose Earl Grey",
-    "category": "Matcha & Tea",
-    "special_tags": ["Vegan"],
-    "price": 4.00,
-    "description": "Loose-leaf bergamot black tea with dried rose petals, served by the pot.",
-    "image": "images/rose-earl-grey.jpg"
-  },
-  {
-    "id": "almond-croissant",
-    "name": "Almond Croissant",
-    "category": "Pastries",
-    "special_tags": ["Signature"],
-    "price": 4.50,
-    "description": "Twice-baked, filled with frangipane and finished with toasted almonds.",
-    "image": "images/almond-croissant.jpg"
-  },
-  {
-    "id": "pistachio-financier",
-    "name": "Pistachio Financier",
-    "category": "Pastries",
-    "special_tags": ["Gluten-Free", "Seasonal"],
-    "price": 3.75,
-    "description": "Brown-butter almond cake with Sicilian pistachio, naturally gluten-free.",
-    "image": "images/pistachio-financier.jpg"
-  }
-]
+{
+  "currency": "TRY",
+  "items": [
+    { "id": "yumurta", "name": "Yumurta", "category": "Yan Yemek", "special_tags": [], "price": null, "description": "", "image": "images/yumurta.jpg" },
+    { "id": "salata-cilek", "name": "Salata (çilek, mısır, soğan, brokoli)", "category": "Yan Yemek", "special_tags": [], "price": null, "description": "Çilek, mısır, soğan ve brokoli ile hazırlanan salata.", "image": "images/salata-cilek.jpg" },
+    { "id": "salata-karpuz", "name": "Salata (karpuz, mısır, soğan, brokoli)", "category": "Yan Yemek", "special_tags": [], "price": null, "description": "Karpuz, mısır, soğan ve brokoli ile hazırlanan salata.", "image": "images/salata-karpuz.jpg" },
+
+    { "id": "corba-misir", "name": "Mısır Çorbası", "category": "Çorbalar", "special_tags": [], "price": null, "description": "", "image": "images/corba-misir.jpg" },
+    { "id": "corba-sogan", "name": "Soğan Çorbası", "category": "Çorbalar", "special_tags": [], "price": null, "description": "", "image": "images/corba-sogan.jpg" },
+    { "id": "corba-brokoli", "name": "Brokoli Çorbası", "category": "Çorbalar", "special_tags": [], "price": null, "description": "", "image": "images/corba-brokoli.jpg" },
+    { "id": "corba-ramen", "name": "Ramen", "category": "Çorbalar", "special_tags": [], "price": null, "description": "", "image": "images/ramen.jpg" },
+
+    { "id": "bomba", "name": "Bomba", "category": "Spesial", "special_tags": ["Spesial"], "price": null, "description": "Yumurta, soğan, mısır ve brokoli seçeneklerinden seçiminizle hazırlanır.", "options": ["Yumurta", "Soğan", "Mısır", "Brokoli"], "image": "images/bomba.jpg" },
+
+    { "id": "karpuz-tatlisi", "name": "Karpuz Tatlısı", "category": "Tatlılar", "special_tags": [], "price": null, "description": "", "image": "images/karpuz-tatlisi.jpg" },
+    { "id": "kurabiye", "name": "Kurabiye", "category": "Tatlılar", "special_tags": [], "price": null, "description": "Tarçınlı veya çikolatalı.", "options": ["Tarçın", "Çikolata"], "image": "images/kurabiye.jpg" },
+    { "id": "karpuz", "name": "Karpuz", "category": "Tatlılar", "special_tags": [], "price": null, "description": "", "image": "images/karpuz.jpg" },
+    { "id": "cilek", "name": "Çilek", "category": "Tatlılar", "special_tags": [], "price": null, "description": "", "image": "images/cilek.jpg" },
+    { "id": "cupcake", "name": "Cupcake", "category": "Tatlılar", "special_tags": [], "price": null, "description": "", "image": "images/cupcake.jpg" },
+
+    { "id": "fantalimon", "name": "Fantalimon", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/fantalimon.jpg" },
+    { "id": "cola", "name": "Cola", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/cola.jpg" },
+    { "id": "cay", "name": "Çay", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/cay.jpg" },
+    { "id": "kahve", "name": "Kahve", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/kahve.jpg" },
+    { "id": "su", "name": "Su", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/su.jpg" },
+    { "id": "meyvesuyu", "name": "Meyve Suyu", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/meyvesuyu.jpg" },
+    { "id": "sicak-cikolata", "name": "Sıcak Çikolata", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/sicak-cikolata.jpg" },
+    { "id": "ihlamur", "name": "Ihlamur", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/ihlamur.jpg" },
+    { "id": "sut", "name": "Süt", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/sut.jpg" }
+  ]
+}
