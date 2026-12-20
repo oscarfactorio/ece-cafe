@@ -50,9 +50,15 @@ def themed(text: str) -> str:
     return text
 
 
-TIP_OPTIONS = {"No tip": 0, "10%": 10, "15%": 15, "20%": 20}
-ORDER_TYPES = ["Pickup", "Dine in"]
-PAY_METHODS = ["Card", "Tap to Pay"]
+TIP_OPTIONS = {"Bahşişsiz": 0, "%10": 10, "%15": 15, "%20": 20}
+ORDER_TYPES = ["Gel Al", "Yerinde"]
+PAY_METHODS = ["Kart", "Temassız Ödeme"]
+# orders saved before the Turkish update still carry the English labels
+LEGACY_LABELS = {"Pickup": "Gel Al", "Dine in": "Yerinde", "Card": "Kart", "Tap to Pay": "Temassız Ödeme"}
+
+
+def tr_label(text: str) -> str:
+    return LEGACY_LABELS.get(text, text)
 
 
 # ----------------------------------------------------------------------------
@@ -201,7 +207,9 @@ def init_state():
     ss.setdefault("sel_cats", [])
     ss.setdefault("sel_tags", [])
     ss.setdefault("co_type", ORDER_TYPES[0])
-    ss.setdefault("co_tip", "10%")
+    ss.setdefault("co_tip", "%10")
+    if ss.co_tip not in TIP_OPTIONS:  # leftover value from an older version
+        ss.co_tip = "%10"
     ss.setdefault("co_method", PAY_METHODS[0])
     ss.setdefault("cart_open", False)     # mobile cart bottom sheet
 
@@ -246,7 +254,7 @@ def add_item(item_id: str, name: str, has_options: bool = False):
         label = f"{name} ({choice})"
     cart = st.session_state.cart
     cart[key] = cart.get(key, 0) + 1
-    st.toast(f"{label} added to your bag", icon="☕")
+    st.toast(f"{label} sepete eklendi", icon="☕")
 
 
 def change_qty(item_id: str, delta: int):
@@ -812,7 +820,7 @@ def render_masthead(bag_count: int):
         '<div class="masthead"><div class="masthead-row"><div>'
         f'<div class="brand">Ece <em>Cafe</em>{steam}</div>'
         '<div class="tagline">Taze çorbalar, tatlılar ve içecekler.</div></div>'
-        f'<div class="bag">{BAG_SVG}<span class="bag-label">Your bag</span><span class="bag-count {parity(bag_count)}">{bag_count}</span></div>'
+        f'<div class="bag">{BAG_SVG}<span class="bag-label">Sepetim</span><span class="bag-count {parity(bag_count)}">{bag_count}</span></div>'
         '</div></div>',
         unsafe_allow_html=True,
     )
@@ -824,16 +832,16 @@ def render_filters(menu: list[dict]):
     categories = list(dict.fromkeys(i["category"] for i in menu))
     tags = sorted({t for i in menu for t in i["special_tags"]})
 
-    st.markdown('<div class="filter-label">Menu</div>', unsafe_allow_html=True)
+    st.markdown('<div class="filter-label">Menü</div>', unsafe_allow_html=True)
     with st.container(key="pills_cat"):
         all_active = not st.session_state.sel_cats and not st.session_state.sel_tags
-        st.button("All", key="pill_all", type="primary" if all_active else "secondary", on_click=clear_filters)
+        st.button("Tümü", key="pill_all", type="primary" if all_active else "secondary", on_click=clear_filters)
         for cat in categories:
             active = cat in st.session_state.sel_cats
             st.button(cat, key=f"pill_cat_{cat}", type="primary" if active else "secondary",
                       on_click=toggle, args=("sel_cats", cat))
     if tags:
-        st.markdown('<div class="filter-label">Specials</div>', unsafe_allow_html=True)
+        st.markdown('<div class="filter-label">Özel</div>', unsafe_allow_html=True)
         with st.container(key="pills_tag"):
             for tag in tags:
                 active = tag in st.session_state.sel_tags
@@ -877,7 +885,7 @@ def render_menu(menu: list[dict], categories: list[str]):
                 with col:
                     render_card(item)
     if not shown:
-        st.info("Nothing on the menu matches those filters — try removing one.")
+        st.info("Bu filtrelerle eşleşen ürün yok. Bir filtreyi kaldırmayı deneyin.")
 
 
 def render_cart(menu: list[dict]):
@@ -888,11 +896,11 @@ def render_cart(menu: list[dict]):
         state = " sheet-open" if st.session_state.cart_open else ""
         st.markdown(f'<span class="sheet-state{state}"></span><div class="sheet-handle"></div>', unsafe_allow_html=True)
         with st.container(key="sheet_close"):  # only visible on mobile (bottom sheet)
-            st.button("Close", key="sheet_close_btn", on_click=close_cart)
-        st.markdown('<div class="cart-title">Your Order</div>', unsafe_allow_html=True)
+            st.button("Kapat", key="sheet_close_btn", on_click=close_cart)
+        st.markdown('<div class="cart-title">Siparişiniz</div>', unsafe_allow_html=True)
 
         if not lines:
-            st.markdown(f'<div class="cart-empty">{CUP_SVG}Your cart is empty.<br>Pick something lovely from the menu.</div>',
+            st.markdown(f'<div class="cart-empty">{CUP_SVG}Sepetiniz boş.<br>Menüden güzel bir şey seçin.</div>',
                         unsafe_allow_html=True)
             return
 
@@ -900,20 +908,20 @@ def render_cart(menu: list[dict]):
             iid = item["id"]
             st.markdown(
                 f'<div class="cart-name">{html.escape(item["name"])}</div>'
-                f'<div class="cart-sub">{money(item["price"])} each</div>', unsafe_allow_html=True)
+                f'<div class="cart-sub">{money(item["price"])} / adet</div>', unsafe_allow_html=True)
             c1, c2, c3, c4, c5 = st.columns([1, 1, 1, 1, 2.2], gap="small")
             c1.button("−", key=f"cart_dec_{iid}", on_click=change_qty, args=(iid, -1), use_container_width=True)
             c2.markdown(f'<div style="text-align:center;font-weight:700">{qty}</div>', unsafe_allow_html=True)
             c3.button("+", key=f"cart_inc_{iid}", on_click=change_qty, args=(iid, 1), use_container_width=True)
-            c4.button("✕", key=f"cart_rm_{iid}", on_click=remove_item, args=(iid,), use_container_width=True, help="Remove")
+            c4.button("✕", key=f"cart_rm_{iid}", on_click=remove_item, args=(iid,), use_container_width=True, help="Kaldır")
             c5.markdown(f'<div class="cart-line-total">{money(item["price"] * qty)}</div>', unsafe_allow_html=True)
             st.markdown('<hr class="cart-divider">', unsafe_allow_html=True)
 
-        st.markdown(f'<div class="cart-total"><span>Subtotal</span><span class="{parity(qty_total)}">{money(subtotal)}</span></div>',
+        st.markdown(f'<div class="cart-total"><span>Ara toplam</span><span class="{parity(qty_total)}">{money(subtotal)}</span></div>',
                     unsafe_allow_html=True)
         st.write("")
         with st.container(key="bigbtn_checkout"):
-            st.button(f"Checkout · {money(subtotal)}", type="primary", on_click=go_checkout,
+            st.button(f"Ödemeye geç · {money(subtotal)}", type="primary", on_click=go_checkout,
                       use_container_width=True)
 
 
@@ -961,7 +969,7 @@ def tr_upper(text: str) -> str:
 
 
 def payment_visual(method: str, name: str):
-    if method == "Tap to Pay":
+    if method == "Temassız Ödeme":
         st.markdown(
             '<div class="tapcard"><div class="tap-wrap"><b></b><b></b><b></b><i></i></div>'
             '<span>Telefonunuzu okuyucuya yaklaştırın</span></div>', unsafe_allow_html=True)
@@ -980,47 +988,48 @@ def render_checkout(menu: list[dict]):
         st.session_state.stage = "browse"
         st.rerun()
 
-    st.button("← Back to menu", key="back_menu", on_click=set_value, args=("stage", "browse"))
-    st.markdown('<div class="co-heading">Checkout</div>'
-                '<div class="co-sub">Review your order and choose how you’d like to pay.</div>', unsafe_allow_html=True)
+    st.button("← Menüye dön", key="back_menu", on_click=set_value, args=("stage", "browse"))
+    st.markdown('<div class="co-heading">Ödeme</div>'
+                '<div class="co-sub">Siparişinizi kontrol edin ve ödeme yönteminizi seçin.</div>', unsafe_allow_html=True)
 
     tip_pct = TIP_OPTIONS.get(st.session_state.co_tip, 0)
     tip = round(subtotal * tip_pct / 100, 2)
     total = subtotal + tip
+    tip_label = "Bahşiş" if tip_pct == 0 else f"Bahşiş ({html.escape(st.session_state.co_tip)})"
 
     left, right = st.columns([1.2, 1], gap="large")
     with left:
         with st.container(key="panel_details"):
-            st.text_input("Name for the order", key="field_name", placeholder="e.g. Ece", max_chars=24)
-            choice_pills("Order type", "pills_type", "co_type", ORDER_TYPES)
-            choice_pills("Add a tip", "pills_tip", "co_tip", list(TIP_OPTIONS))
-            choice_pills("Pay with", "pills_method", "co_method", PAY_METHODS)
+            st.text_input("Sipariş için isim", key="field_name", placeholder="örn. Ece", max_chars=24)
+            choice_pills("Sipariş türü", "pills_type", "co_type", ORDER_TYPES)
+            choice_pills("Bahşiş ekle", "pills_tip", "co_tip", list(TIP_OPTIONS))
+            choice_pills("Ödeme yöntemi", "pills_method", "co_method", PAY_METHODS)
             payment_visual(st.session_state.co_method, (st.session_state.get("field_name") or "").strip())
     with right:
         with st.container(key="panel_summary"):
-            st.markdown('<div class="panel-title">Order summary</div>', unsafe_allow_html=True)
+            st.markdown('<div class="panel-title">Sipariş özeti</div>', unsafe_allow_html=True)
             rows = "".join(
                 f'<div class="sum-row"><span>{qty} × {html.escape(item["name"])}</span><span>{money(item["price"] * qty)}</span></div>'
                 for item, qty in lines)
             st.markdown(rows, unsafe_allow_html=True)
             st.markdown('<hr class="cart-divider">', unsafe_allow_html=True)
-            st.markdown(f'<div class="sum-row"><span>Subtotal</span><span>{money(subtotal)}</span></div>'
-                        f'<div class="sum-row"><span>Tip ({html.escape(st.session_state.co_tip)})</span><span>{money(tip)}</span></div>',
+            st.markdown(f'<div class="sum-row"><span>Ara toplam</span><span>{money(subtotal)}</span></div>'
+                        f'<div class="sum-row"><span>{tip_label}</span><span>{money(tip)}</span></div>',
                         unsafe_allow_html=True)
-            st.markdown(f'<div class="cart-total"><span>Total</span><span class="{parity(int(total * 100))}">{money(total)}</span></div>',
+            st.markdown(f'<div class="cart-total"><span>Toplam</span><span class="{parity(int(total * 100))}">{money(total)}</span></div>',
                         unsafe_allow_html=True)
             st.write("")
             receipt_lines = [(item["name"], qty, item["price"] * qty) for item, qty in lines]
             with st.container(key="bigbtn_pay"):
-                st.button(f"Pay {money(total)}", type="primary", on_click=start_payment,
+                st.button(f"Öde {money(total)}", type="primary", on_click=start_payment,
                           args=(receipt_lines, subtotal, tip, total), use_container_width=True)
 
 
 def render_processing():
     st.markdown(
         '<div class="proc"><div class="proc-box"><div class="ring"></div>'
-        '<div class="proc-title">Processing payment</div>'
-        '<div class="proc-steps"><div>Securing connection</div><div>Authorizing payment</div><div>Confirming your order</div></div>'
+        '<div class="proc-title">Ödeme işleniyor</div>'
+        '<div class="proc-steps"><div>Güvenli bağlantı kuruluyor</div><div>Ödeme onaylanıyor</div><div>Siparişiniz doğrulanıyor</div></div>'
         '<div class="proc-bar"><i></i></div></div></div>', unsafe_allow_html=True)
 
 
@@ -1059,27 +1068,27 @@ def render_success():
         play_sound("success")
         st.session_state.celebrate = False
 
-    st.markdown('<div class="success-banner">Payment Successful! Thank you for ordering at Ece Cafe.</div>',
+    st.markdown('<div class="success-banner">Ödeme başarılı! Ece Cafe’den sipariş verdiğiniz için teşekkürler.</div>',
                 unsafe_allow_html=True)
 
     name = html.escape(r["name"]) if r["name"] else ""
-    thanks = f"Thank you, {name}!" if name else "Thank you!"
+    thanks = f"Teşekkürler {name}!" if name else "Teşekkürler!"
     check = ('<div class="check-wrap"><svg class="check" viewBox="0 0 120 120"><circle class="c-bg" cx="60" cy="60" r="52"/>'
              '<path class="c-tick" d="M36 62l17 17 32-36"/></svg></div>')
-    hero = (f'<div class="hero">{check}<div class="hero-title">Order {r["order_no"]}</div>'
-            f'<div class="hero-sub">{thanks} We’re on it.</div></div>')
+    hero = (f'<div class="hero">{check}<div class="hero-title">Sipariş {r["order_no"]}</div>'
+            f'<div class="hero-sub">{thanks} Siparişinizi hazırlıyoruz.</div></div>')
 
     rows = "".join(
         f'<div class="r-line" style="animation-delay:{0.7 + i * 0.12:.2f}s"><span>{qty} × {html.escape(n)}</span><span>{money(sub)}</span></div>'
         for i, (n, qty, sub) in enumerate(r["lines"]))
-    tip_row = (f'<div class="r-line" style="animation-delay:{0.7 + len(r["lines"]) * 0.12:.2f}s"><span>Tip</span><span>{money(r["tip"])}</span></div>'
+    tip_row = (f'<div class="r-line" style="animation-delay:{0.7 + len(r["lines"]) * 0.12:.2f}s"><span>Bahşiş</span><span>{money(r["tip"])}</span></div>'
                if r["tip"] > 0 else "")
     receipt = (
         '<div class="receipt"><div class="r-head">Ece Cafe</div>'
-        f'<div class="r-meta">{r["order_no"]} · {html.escape(r["type"])}</div><hr class="cart-divider">'
+        f'<div class="r-meta">{r["order_no"]} · {html.escape(tr_label(r["type"]))}</div><hr class="cart-divider">'
         f'{rows}{tip_row}<hr class="cart-divider">'
-        f'<div class="r-total"><span>Total paid</span><span>{money(r["total"])}</span></div>'
-        f'<div class="r-foot">Paid with {html.escape(r["method"])}</div></div><div class="r-edge"></div>')
+        f'<div class="r-total"><span>Ödenen toplam</span><span>{money(r["total"])}</span></div>'
+        f'<div class="r-foot">Ödeme: {html.escape(tr_label(r["method"]))}</div></div><div class="r-edge"></div>')
 
     left, right = st.columns([1.15, 1], gap="large")
     with left:
@@ -1087,7 +1096,7 @@ def render_success():
             st.markdown(hero, unsafe_allow_html=True)
             order_status(r["order_no"])
             with st.container(key="bigbtn_neworder"):
-                st.button("Start New Order", type="primary", on_click=new_order, use_container_width=True)
+                st.button("Yeni Sipariş Ver", type="primary", on_click=new_order, use_container_width=True)
     with right:
         st.markdown(receipt, unsafe_allow_html=True)
 
@@ -1124,7 +1133,7 @@ def kitchen_orders():
             st.markdown(
                 f'<div class="k-head"><span class="k-no">{o["no"]}</span><span class="k-time">{o["time"]}</span></div>'
                 f'<div class="k-name">{who}</div>'
-                f'<div class="k-meta"><span>{html.escape(o["type"])}</span><span>{html.escape(o["method"])}</span>'
+                f'<div class="k-meta"><span>{html.escape(tr_label(o["type"]))}</span><span>{html.escape(tr_label(o["method"]))}</span>'
                 f'<span>{money(o["total"])}</span></div>'
                 f'<div class="k-items">{items}</div>', unsafe_allow_html=True)
             if st.session_state.get("cancel_ask") == o["no"]:
@@ -1182,7 +1191,7 @@ def main():
     render_masthead(bag_count)
 
     if not menu:
-        st.warning("The menu is being refreshed. Please check back in a moment.")
+        st.warning("Menü güncelleniyor. Lütfen birkaç dakika sonra tekrar deneyin.")
         return
 
     if stage == "processing":
@@ -1199,7 +1208,7 @@ def main():
         lines, subtotal = cart_lines(menu)
         if lines and not st.session_state.cart_open:
             with st.container(key="fab_cart"):
-                st.button(f"View cart · {bag_count} · {money(subtotal)}", key="fab_btn", type="primary",
+                st.button(f"Sepeti gör · {bag_count} · {money(subtotal)}", key="fab_btn", type="primary",
                           on_click=open_cart)
         main_col, cart_col = st.columns([2.3, 1], gap="large")
         with main_col:
