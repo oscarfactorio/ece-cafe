@@ -10,8 +10,9 @@ import base64
 import html
 import json
 import mimetypes
-import random
+import threading
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import streamlit as st
@@ -19,6 +20,7 @@ import streamlit.components.v1 as components
 
 BASE_DIR = Path(__file__).parent.resolve()
 MENU_FILE = BASE_DIR / "menu.json"
+TR_TZ = timezone(timedelta(hours=3))  # Türkiye time
 
 st.set_page_config(page_title="Ece Cafe", page_icon="☕", layout="wide")
 
@@ -116,6 +118,52 @@ def money(value: float) -> str:
 
 
 # ----------------------------------------------------------------------------
+# Shared order store (in server memory, visible to every device)
+# ----------------------------------------------------------------------------
+@st.cache_resource
+def order_store() -> dict:
+    """One dict shared by every session. Lost if the app restarts or sleeps."""
+    return {"orders": [], "counter": 0, "lock": threading.Lock()}
+
+
+def next_order_no() -> str:
+    store = order_store()
+    with store["lock"]:
+        store["counter"] += 1
+        return f"EC-{store['counter']:03d}"
+
+
+def save_order(receipt: dict):
+    store = order_store()
+    with store["lock"]:
+        store["orders"].append({
+            "no": receipt["order_no"],
+            "name": receipt["name"],
+            "type": receipt["type"],
+            "method": receipt["method"],
+            "lines": [(n, q) for n, q, _ in receipt["lines"]],
+            "total": receipt["total"],
+            "time": datetime.now(TR_TZ).strftime("%H:%M"),
+            "done": False,
+        })
+
+
+def mark_done(order_no: str):
+    store = order_store()
+    with store["lock"]:
+        for o in store["orders"]:
+            if o["no"] == order_no:
+                o["done"] = True
+
+
+def kitchen_pin() -> str:
+    try:
+        return str(st.secrets["KITCHEN_PIN"])
+    except Exception:
+        return "1234"  # change this by setting KITCHEN_PIN in Streamlit secrets
+
+
+# ----------------------------------------------------------------------------
 # State
 # ----------------------------------------------------------------------------
 def init_state():
@@ -194,7 +242,7 @@ def start_payment(lines: list, subtotal: float, tip: float, total: float):
         "subtotal": subtotal,
         "tip": tip,
         "total": total,
-        "order_no": f"EC-{random.randint(1000, 9999)}",
+        "order_no": next_order_no(),
         "name": (st.session_state.get("field_name") or "").strip(),
         "type": st.session_state.co_type,
         "method": st.session_state.co_method,
@@ -203,6 +251,8 @@ def start_payment(lines: list, subtotal: float, tip: float, total: float):
 
 
 def finish_payment():
+    if st.session_state.receipt:
+        save_order(st.session_state.receipt)
     st.session_state.stage = "success"
     st.session_state.celebrate = True
     st.session_state.cart = {}
@@ -803,7 +853,10 @@ def render_processing():
 def render_success():
     r = st.session_state.receipt
     if st.session_state.celebrate:
-        components.html(themed(CONFETTI_JS), height=0)
+        if hasattr(st, "iframe"):  # newer Streamlit; components.html is being removed
+            st.iframe(themed(CONFETTI_JS), height=1)
+        else:
+            components.html(themed(CONFETTI_JS), height=0)
         st.session_state.celebrate = False
 
     st.markdown('<div class="success-banner">Payment Successful! Thank you for ordering at Ece Cafe.</div>',
@@ -840,11 +893,57 @@ def render_success():
 
 
 # ----------------------------------------------------------------------------
+# Kitchen screen (open the site with ?view=kitchen)
+# ----------------------------------------------------------------------------
+@st.fragment(run_every=3)
+def kitchen_orders():
+    orders = list(order_store()["orders"])
+    active = [o for o in orders if not o["done"]]
+    done = [o for o in orders if o["done"]]
+    st.markdown(f'<div class="co-sub">{len(active)} bekleyen sipariş · otomatik yenilenir</div>', unsafe_allow_html=True)
+
+    if not active:
+        st.info("Şu an bekleyen sipariş yok.")
+    for o in active:  # oldest first
+        items = "".join(f'<div class="sum-row"><span>{q} × {html.escape(n)}</span></div>' for n, q in o["lines"])
+        who = html.escape(o["name"]) if o["name"] else "İsimsiz"
+        with st.container(key=f"panel_order_{o['no']}"):
+            st.markdown(
+                f'<div class="panel-title">{o["no"]} · {who}</div>'
+                f'<div class="cart-sub">{o["time"]} · {html.escape(o["type"])} · {html.escape(o["method"])} · {money(o["total"])}</div>'
+                f'{items}', unsafe_allow_html=True)
+            st.button("Hazır ✓", key=f"done_{o['no']}", type="primary", on_click=mark_done, args=(o["no"],),
+                      use_container_width=True)
+    if done:
+        with st.expander(f"Hazır olanlar ({len(done)})"):
+            for o in reversed(done[-20:]):
+                who = html.escape(o["name"]) if o["name"] else "İsimsiz"
+                st.markdown(f'{o["no"]} · {who} · {o["time"]}', unsafe_allow_html=True)
+
+
+def render_kitchen():
+    st.markdown('<div class="co-heading">Mutfak</div>', unsafe_allow_html=True)
+    if not st.session_state.get("kitchen_ok"):
+        pin = st.text_input("PIN", type="password", max_chars=12)
+        if pin:
+            if pin == kitchen_pin():
+                st.session_state.kitchen_ok = True
+                st.rerun()
+            else:
+                st.error("Yanlış PIN.")
+        return
+    kitchen_orders()
+
+
+# ----------------------------------------------------------------------------
 # Main
 # ----------------------------------------------------------------------------
 def main():
     init_state()
     inject_css()
+    if st.query_params.get("view") == "kitchen":
+        render_kitchen()
+        return
     stage = st.session_state.stage
 
     frame_cls = {"success": " paid", "processing": " busy"}.get(stage, "")
