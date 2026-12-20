@@ -185,7 +185,7 @@
       "special_tags": [],
       "price": 165,
       "description": "",
-      "image": "images/sicak-cikolata.jpg"
+      "image": "images/kahve.jpg"
     },
     {
       "id": "ihlamur",
@@ -194,7 +194,7 @@
       "special_tags": [],
       "price": 145,
       "description": "",
-      "image": "images/ihlamur.jpg"
+      "image": "images/cay.jpg"
     },
     {
       "id": "sut",
@@ -203,7 +203,7 @@
       "special_tags": [],
       "price": 65,
       "description": "",
-      "image": "images/sut.jpg"
+      "image": "images/su.jpg"
     }
   ]
 }
