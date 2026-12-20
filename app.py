@@ -156,6 +156,12 @@ def mark_done(order_no: str):
                 o["done"] = True
 
 
+def order_is_ready(order_no: str) -> bool:
+    store = order_store()
+    with store["lock"]:
+        return any(o["no"] == order_no and o["done"] for o in store["orders"])
+
+
 def kitchen_pin() -> str:
     try:
         return str(st.secrets["KITCHEN_PIN"])
@@ -515,6 +521,7 @@ h1, h2, h3, h4 { font-family: 'Fraunces', serif !important; color: @@ESP@@; lett
     stroke-dasharray: 90; stroke-dashoffset: 90; animation: tick .6s .5s ease forwards; }
 .hero-title { font-family: 'Fraunces', serif; font-size: 2.2rem; font-weight: 600; animation: fadeUp .6s .5s backwards; }
 .hero-sub { font-size: 1rem; margin-top: .2rem; animation: fadeUp .6s .65s backwards; }
+.eta.ready { background: @@EMER@@; border-color: @@EMER@@; font-size: 1.05rem; padding: .6rem 1.3rem; animation: popIn .6s cubic-bezier(.2,.7,.3,1), glow 2.2s .6s ease-in-out infinite alternate; }
 .eta { display: inline-block; margin: .9rem 0 1.4rem; background: @@BLUSH@@; border: 1.5px solid @@PASTEL@@; border-radius: 999px;
     padding: .35rem 1rem; font-weight: 700; font-size: .88rem; animation: fadeUp .6s .8s backwards; }
 .track { display: flex; align-items: flex-start; justify-content: center; margin: .2rem 0 1.4rem; animation: fadeUp .6s .95s backwards; }
@@ -850,6 +857,17 @@ def render_processing():
 # ----------------------------------------------------------------------------
 # Success
 # ----------------------------------------------------------------------------
+@st.fragment(run_every=3)
+def order_status(order_no: str):
+    """Polls the shared store so the customer sees when the kitchen presses Hazır."""
+    if order_is_ready(order_no):
+        st.markdown(f'<div style="text-align:center"><div class="eta ready">Siparişiniz hazır! Lütfen {html.escape(order_no)} '
+                    'numaralı siparişinizi tezgahtan teslim alın.</div></div>', unsafe_allow_html=True)
+    else:
+        st.markdown('<div style="text-align:center"><div class="eta">Hazırlanıyor · Sipariş numaranızı Ece’ye gösterin</div></div>',
+                    unsafe_allow_html=True)
+
+
 def render_success():
     r = st.session_state.receipt
     if st.session_state.celebrate:
@@ -867,8 +885,7 @@ def render_success():
     check = ('<div class="check-wrap"><svg class="check" viewBox="0 0 120 120"><circle class="c-bg" cx="60" cy="60" r="52"/>'
              '<path class="c-tick" d="M36 62l17 17 32-36"/></svg></div>')
     hero = (f'<div class="hero">{check}<div class="hero-title">Order {r["order_no"]}</div>'
-            f'<div class="hero-sub">{thanks} We’re on it.</div>'
-            '<div class="eta">Being prepared · Show your order code to Ece</div></div>')
+            f'<div class="hero-sub">{thanks} We’re on it.</div></div>')
 
     rows = "".join(
         f'<div class="r-line" style="animation-delay:{0.7 + i * 0.12:.2f}s"><span>{qty} × {html.escape(n)}</span><span>{money(sub)}</span></div>'
@@ -886,6 +903,7 @@ def render_success():
     with left:
         with st.container(key="panel_hero"):
             st.markdown(hero, unsafe_allow_html=True)
+            order_status(r["order_no"])
             with st.container(key="bigbtn_neworder"):
                 st.button("Start New Order", type="primary", on_click=new_order, use_container_width=True)
     with right:
