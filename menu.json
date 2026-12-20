@@ -1,31 +1,215 @@
 {
   "currency": "TRY",
   "items": [
-    { "id": "yumurta", "name": "Yumurta", "category": "Yan Yemek", "special_tags": [], "price": null, "description": "", "image": "images/yumurta.jpg" },
-    { "id": "salata-cilek", "name": "Salata (çilek, mısır, soğan, brokoli)", "category": "Yan Yemek", "special_tags": [], "price": null, "description": "Çilek, mısır, soğan ve brokoli ile hazırlanan salata.", "image": "images/salata-cilek.jpg" },
-    { "id": "salata-karpuz", "name": "Salata (karpuz, mısır, soğan, brokoli)", "category": "Yan Yemek", "special_tags": [], "price": null, "description": "Karpuz, mısır, soğan ve brokoli ile hazırlanan salata.", "image": "images/salata-karpuz.jpg" },
-
-    { "id": "corba-misir", "name": "Mısır Çorbası", "category": "Çorbalar", "special_tags": [], "price": null, "description": "", "image": "images/corba-misir.jpg" },
-    { "id": "corba-sogan", "name": "Soğan Çorbası", "category": "Çorbalar", "special_tags": [], "price": null, "description": "", "image": "images/corba-sogan.jpg" },
-    { "id": "corba-brokoli", "name": "Brokoli Çorbası", "category": "Çorbalar", "special_tags": [], "price": null, "description": "", "image": "images/corba-brokoli.jpg" },
-    { "id": "corba-ramen", "name": "Ramen", "category": "Çorbalar", "special_tags": [], "price": null, "description": "", "image": "images/ramen.jpg" },
-
-    { "id": "bomba", "name": "Bomba", "category": "Spesial", "special_tags": ["Spesial"], "price": null, "description": "Yumurta, soğan, mısır ve brokoli seçeneklerinden seçiminizle hazırlanır.", "options": ["Yumurta", "Soğan", "Mısır", "Brokoli"], "image": "images/bomba.jpg" },
-
-    { "id": "karpuz-tatlisi", "name": "Karpuz Tatlısı", "category": "Tatlılar", "special_tags": [], "price": null, "description": "", "image": "images/karpuz-tatlisi.jpg" },
-    { "id": "kurabiye", "name": "Kurabiye", "category": "Tatlılar", "special_tags": [], "price": null, "description": "Tarçınlı veya çikolatalı.", "options": ["Tarçın", "Çikolata"], "image": "images/kurabiye.jpg" },
-    { "id": "karpuz", "name": "Karpuz", "category": "Tatlılar", "special_tags": [], "price": null, "description": "", "image": "images/karpuz.jpg" },
-    { "id": "cilek", "name": "Çilek", "category": "Tatlılar", "special_tags": [], "price": null, "description": "", "image": "images/cilek.jpg" },
-    { "id": "cupcake", "name": "Cupcake", "category": "Tatlılar", "special_tags": [], "price": null, "description": "", "image": "images/cupcake.jpg" },
-
-    { "id": "fantalimon", "name": "Fantalimon", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/fantalimon.jpg" },
-    { "id": "cola", "name": "Cola", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/cola.jpg" },
-    { "id": "cay", "name": "Çay", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/cay.jpg" },
-    { "id": "kahve", "name": "Kahve", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/kahve.jpg" },
-    { "id": "su", "name": "Su", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/su.jpg" },
-    { "id": "meyvesuyu", "name": "Meyve Suyu", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/meyvesuyu.jpg" },
-    { "id": "sicak-cikolata", "name": "Sıcak Çikolata", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/sicak-cikolata.jpg" },
-    { "id": "ihlamur", "name": "Ihlamur", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/ihlamur.jpg" },
-    { "id": "sut", "name": "Süt", "category": "İçecekler", "special_tags": [], "price": null, "description": "", "image": "images/sut.jpg" }
+    {
+      "id": "yumurta",
+      "name": "Yumurta",
+      "category": "Yan Yemek",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/yumurta.jpg"
+    },
+    {
+      "id": "salata-cilek",
+      "name": "Salata (çilek, mısır, soğan, brokoli)",
+      "category": "Yan Yemek",
+      "special_tags": [],
+      "price": null,
+      "description": "Çilek, mısır, soğan ve brokoli ile hazırlanan salata.",
+      "image": "images/salata-cilek.jpg"
+    },
+    {
+      "id": "salata-karpuz",
+      "name": "Salata (karpuz, mısır, soğan, brokoli)",
+      "category": "Yan Yemek",
+      "special_tags": [],
+      "price": null,
+      "description": "Karpuz, mısır, soğan ve brokoli ile hazırlanan salata.",
+      "image": "images/salata-karpuz.jpg"
+    },
+    {
+      "id": "corba-misir",
+      "name": "Mısır Çorbası",
+      "category": "Çorbalar",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/corba-misir.jpg"
+    },
+    {
+      "id": "corba-sogan",
+      "name": "Soğan Çorbası",
+      "category": "Çorbalar",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/corba-sogan.jpg"
+    },
+    {
+      "id": "corba-brokoli",
+      "name": "Brokoli Çorbası",
+      "category": "Çorbalar",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/corba-brokoli.jpg"
+    },
+    {
+      "id": "corba-ramen",
+      "name": "Ramen",
+      "category": "Çorbalar",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/ramen.jpg"
+    },
+    {
+      "id": "bomba",
+      "name": "Bomba",
+      "category": "Spesial",
+      "special_tags": [
+        "Spesial"
+      ],
+      "price": null,
+      "description": "Yumurta, soğan, mısır ve brokoli seçeneklerinden seçiminizle hazırlanır.",
+      "options": [
+        "Yumurta",
+        "Soğan",
+        "Mısır",
+        "Brokoli"
+      ],
+      "image": "images/bomba.jpg"
+    },
+    {
+      "id": "karpuz-tatlisi",
+      "name": "Karpuz Tatlısı",
+      "category": "Tatlılar",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/karpuz-tatlisi.jpg"
+    },
+    {
+      "id": "kurabiye",
+      "name": "Kurabiye",
+      "category": "Tatlılar",
+      "special_tags": [],
+      "price": null,
+      "description": "Tarçınlı veya çikolatalı.",
+      "options": [
+        "Tarçın",
+        "Çikolata"
+      ],
+      "image": "images/kurabiye.jpg"
+    },
+    {
+      "id": "karpuz",
+      "name": "Karpuz",
+      "category": "Tatlılar",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/karpuz.jpg"
+    },
+    {
+      "id": "cilek",
+      "name": "Çilek",
+      "category": "Tatlılar",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/cilek.jpg"
+    },
+    {
+      "id": "cupcake",
+      "name": "Cupcake",
+      "category": "Tatlılar",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/cupcake.jpg"
+    },
+    {
+      "id": "fantalimon",
+      "name": "Fantalimon",
+      "category": "İçecekler",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/fantalimon.jpg"
+    },
+    {
+      "id": "cola",
+      "name": "Cola",
+      "category": "İçecekler",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/cola.jpg"
+    },
+    {
+      "id": "cay",
+      "name": "Çay",
+      "category": "İçecekler",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/cay.jpg"
+    },
+    {
+      "id": "kahve",
+      "name": "Kahve",
+      "category": "İçecekler",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/kahve.jpg"
+    },
+    {
+      "id": "su",
+      "name": "Su",
+      "category": "İçecekler",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/su.jpg"
+    },
+    {
+      "id": "meyvesuyu",
+      "name": "Meyve Suyu",
+      "category": "İçecekler",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/meyvesuyu.jpg"
+    },
+    {
+      "id": "sicak-cikolata",
+      "name": "Sıcak Çikolata",
+      "category": "İçecekler",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/sicak-cikolata.jpg"
+    },
+    {
+      "id": "ihlamur",
+      "name": "Ihlamur",
+      "category": "İçecekler",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/ihlamur.jpg"
+    },
+    {
+      "id": "sut",
+      "name": "Süt",
+      "category": "İçecekler",
+      "special_tags": [],
+      "price": null,
+      "description": "",
+      "image": "images/sut.jpg"
+    }
   ]
 }
