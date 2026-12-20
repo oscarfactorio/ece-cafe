@@ -10,6 +10,7 @@ import base64
 import html
 import json
 import mimetypes
+import random
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -284,6 +285,8 @@ def finish_payment():
 
 
 def new_order():
+    st.session_state.pop("card_num", None)
+    st.session_state.pop("card_exp", None)
     st.session_state.cart_open = False
     st.session_state.cart = {}
     st.session_state.stage = "browse"
@@ -491,7 +494,7 @@ h1, h2, h3, h4 { font-family: 'Fraunces', serif !important; color: @@ESP@@; lett
     background: rgba(255,255,255,.3); transform: skewX(-20deg); animation: sheen 4.5s ease-in-out infinite; }
 .vcard .v-top { display: flex; justify-content: space-between; align-items: center; font-family: 'Fraunces', serif; font-weight: 600; font-size: 1.1rem; }
 .vcard .v-chip { width: 40px; height: 29px; border-radius: 6px; background: @@PASTEL@@; border: 1.5px solid @@ESP@@55; }
-.vcard .v-num { font-weight: 700; letter-spacing: .2em; font-size: 1.05rem; }
+.vcard .v-num { font-weight: 700; letter-spacing: .12em; font-size: 1.15rem; white-space: nowrap; }
 .vcard .v-bot { display: flex; justify-content: space-between; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .tapcard { position: relative; max-width: 350px; aspect-ratio: 1.586; margin-top: .6rem; border-radius: 18px; background: @@BLUSH@@;
     border: 1.5px dashed @@WM@@; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem;
@@ -541,6 +544,20 @@ h1, h2, h3, h4 { font-family: 'Fraunces', serif !important; color: @@ESP@@; lett
 .hero-title { font-family: 'Fraunces', serif; font-size: 2.2rem; font-weight: 600; animation: fadeUp .6s .5s backwards; }
 .hero-sub { font-size: 1rem; margin-top: .2rem; animation: fadeUp .6s .65s backwards; }
 .eta.ready { background: @@EMER@@; border-color: @@EMER@@; font-size: 1.05rem; padding: .6rem 1.3rem; animation: popIn .6s cubic-bezier(.2,.7,.3,1), glow 2.2s .6s ease-in-out infinite alternate; }
+/* kitchen order cards: big, readable, item list scrolls inside the card */
+[class*="st-key-panel_order_"] { padding: 1.4rem 1.4rem 1.5rem; gap: .9rem !important; margin-bottom: .6rem; }
+.k-head { display: flex; justify-content: space-between; align-items: baseline; }
+.k-no { font-family: 'Fraunces', serif; font-size: 2.1rem; font-weight: 600; color: @@WM@@; line-height: 1; }
+.k-time { font-size: 1.05rem; font-weight: 700; opacity: .75; }
+.k-name { font-size: 1.5rem; font-weight: 700; margin-top: .35rem; }
+.k-meta { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0 .8rem; }
+.k-meta span { background: @@PASTEL@@; border-radius: 999px; padding: .25rem .8rem; font-size: .95rem; font-weight: 700; }
+.k-items { margin-bottom: 1.2rem; max-height: 240px; overflow-y: auto; background: @@BLUSH@@; border: 1.5px solid @@PASTEL@@; border-radius: 14px;
+    padding: .4rem 1rem; -webkit-overflow-scrolling: touch; }
+.k-item { display: flex; gap: .7rem; font-size: 1.3rem; padding: .6rem 0; border-bottom: 1.5px dashed @@PASTEL@@; line-height: 1.3; }
+.k-item:last-child { border-bottom: 0; }
+.k-item b { color: @@WM@@; min-width: 2.4rem; }
+[class*="st-key-panel_order_"] .stButton > button { min-height: 58px; font-size: 1.15rem; }
 .eta.cancelled { background: @@RED@@; border-color: @@RED@@; color: #fff; font-size: 1.02rem; padding: .6rem 1.3rem;
     animation: popIn .6s cubic-bezier(.2,.7,.3,1); }
 .cross { width: 96px; height: 96px; display: block; margin: .6rem auto .4rem; }
@@ -599,7 +616,8 @@ h1, h2, h3, h4 { font-family: 'Fraunces', serif !important; color: @@ESP@@; lett
     [class*="st-key-sheet_close"] [data-testid="stBaseButton-secondary"] { padding: .3rem .85rem; min-height: 0; font-size: .82rem; border-radius: 999px; }
 
     /* pay button stays reachable on the checkout page */
-    [class*="st-key-bigbtn_pay"] { position: fixed; left: 14px; right: 14px; bottom: 14px; z-index: 9990; }
+    [class*="st-key-bigbtn_pay"] { position: fixed; left: 14px; right: auto; width: calc(100vw - 28px) !important; max-width: none;
+        bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 9990; }
     [class*="st-key-bigbtn_pay"] button { box-shadow: 0 6px 18px @@WM@@55; }
 }
 @media (max-width: 900px) {
@@ -612,6 +630,8 @@ h1, h2, h3, h4 { font-family: 'Fraunces', serif !important; color: @@ESP@@; lett
     .hero-title { font-size: 1.8rem; }
     .success-banner { font-size: .98rem; padding: .85rem 1rem; }
     .vcard, .tapcard { max-width: 100%; }
+    .vcard .v-num { font-size: 1rem; letter-spacing: .08em; }
+    .k-no { font-size: 1.8rem; } .k-name { font-size: 1.3rem; } .k-item { font-size: 1.15rem; }
     .eta, .eta.ready, .eta.cancelled { display: block; text-align: center; border-radius: 18px; }
     .stButton > button { min-height: 46px; }       /* comfortable thumb targets */
     [class*="st-key-pill_"] button { min-height: 42px; padding: .4rem 1.1rem; }
@@ -909,6 +929,51 @@ def choice_pills(label: str, container_key: str, state_key: str, options: list[s
                       on_click=set_value, args=(state_key, opt))
 
 
+def luhn_number(prefix: str, length: int = 16) -> str:
+    """Random card-looking number that passes the Luhn check (display only, nothing is collected)."""
+    digits = [int(c) for c in prefix] + [random.randint(0, 9) for _ in range(length - len(prefix) - 1)]
+    total = 0
+    for i, d in enumerate(reversed(digits)):  # check digit not added yet, so the first of these gets doubled
+        if i % 2 == 0:
+            d *= 2
+            if d > 9:
+                d -= 9
+        total += d
+    digits.append((10 - total % 10) % 10)
+    return "".join(str(d) for d in digits)
+
+
+def card_details() -> tuple[str, str]:
+    """Generated once per order, so the card doesn't change every time the page refreshes."""
+    ss = st.session_state
+    if "card_num" not in ss:
+        prefix = random.choice(["4", "4", "51", "52", "53", "54", "55"])
+        ss.card_num = luhn_number(prefix)
+        now = datetime.now(TR_TZ)
+        months = random.randint(14, 58)
+        ss.card_exp = f"{(now.month - 1 + months) % 12 + 1:02d}/{(now.year + (now.month - 1 + months) // 12) % 100:02d}"
+    n = ss.card_num
+    return " ".join(n[i:i + 4] for i in range(0, 16, 4)), ss.card_exp
+
+
+def tr_upper(text: str) -> str:
+    return text.replace("i", "İ").replace("ı", "I").upper()
+
+
+def payment_visual(method: str, name: str):
+    if method == "Tap to Pay":
+        st.markdown(
+            '<div class="tapcard"><div class="tap-wrap"><b></b><b></b><b></b><i></i></div>'
+            '<span>Telefonunuzu okuyucuya yaklaştırın</span></div>', unsafe_allow_html=True)
+    else:
+        number, expiry = card_details()
+        holder = html.escape(tr_upper(name or "Misafir")[:24])
+        st.markdown(
+            '<div class="vcard"><div class="v-top"><span>Ece Cafe</span><span class="v-chip"></span></div>'
+            f'<div class="v-num">{number}</div>'
+            f'<div class="v-bot"><span>{holder}</span><span>{expiry}</span></div></div>', unsafe_allow_html=True)
+
+
 def render_checkout(menu: list[dict]):
     lines, subtotal = cart_lines(menu)
     if not lines:
@@ -930,6 +995,7 @@ def render_checkout(menu: list[dict]):
             choice_pills("Order type", "pills_type", "co_type", ORDER_TYPES)
             choice_pills("Add a tip", "pills_tip", "co_tip", list(TIP_OPTIONS))
             choice_pills("Pay with", "pills_method", "co_method", PAY_METHODS)
+            payment_visual(st.session_state.co_method, (st.session_state.get("field_name") or "").strip())
     with right:
         with st.container(key="panel_summary"):
             st.markdown('<div class="panel-title">Order summary</div>', unsafe_allow_html=True)
@@ -1048,19 +1114,19 @@ def kitchen_orders():
             play_sound("new")
 
     st.markdown(f'<div class="co-sub">{len(active)} bekleyen sipariş · otomatik yenilenir</div>', unsafe_allow_html=True)
-    if st.button("Ses testi", key="sound_test"):
-        play_sound("new")
 
     if not active:
         st.info("Şu an bekleyen sipariş yok.")
     for o in active:  # oldest first
-        items = "".join(f'<div class="sum-row"><span>{q} × {html.escape(n)}</span></div>' for n, q in o["lines"])
+        items = "".join(f'<div class="k-item"><b>{q}×</b> <span>{html.escape(n)}</span></div>' for n, q in o["lines"])
         who = html.escape(o["name"]) if o["name"] else "İsimsiz"
         with st.container(key=f"panel_order_{o['no']}"):
             st.markdown(
-                f'<div class="panel-title">{o["no"]} · {who}</div>'
-                f'<div class="cart-sub">{o["time"]} · {html.escape(o["type"])} · {html.escape(o["method"])} · {money(o["total"])}</div>'
-                f'{items}', unsafe_allow_html=True)
+                f'<div class="k-head"><span class="k-no">{o["no"]}</span><span class="k-time">{o["time"]}</span></div>'
+                f'<div class="k-name">{who}</div>'
+                f'<div class="k-meta"><span>{html.escape(o["type"])}</span><span>{html.escape(o["method"])}</span>'
+                f'<span>{money(o["total"])}</span></div>'
+                f'<div class="k-items">{items}</div>', unsafe_allow_html=True)
             if st.session_state.get("cancel_ask") == o["no"]:
                 st.markdown('<div class="cart-name">Bu siparişi iptal etmek istediğinize emin misiniz?</div>', unsafe_allow_html=True)
                 c1, c2 = st.columns(2)
