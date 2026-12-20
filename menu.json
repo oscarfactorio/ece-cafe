@@ -131,6 +131,16 @@
       "special_tags": [],
       "price": 95,
       "description": "",
+      "sizes": [
+        {
+          "name": "Küçük",
+          "extra": 0
+        },
+        {
+          "name": "Orta",
+          "extra": 25
+        }
+      ],
       "image": "images/fantalimon.jpg"
     },
     {
@@ -140,6 +150,16 @@
       "special_tags": [],
       "price": 100,
       "description": "",
+      "sizes": [
+        {
+          "name": "Küçük",
+          "extra": 0
+        },
+        {
+          "name": "Orta",
+          "extra": 25
+        }
+      ],
       "image": "images/fantalimon.jpg"
     },
     {
@@ -156,7 +176,11 @@
         },
         {
           "name": "Orta",
-          "extra": 0
+          "extra": 25
+        },
+        {
+          "name": "Büyük",
+          "extra": 50
         }
       ],
       "image": "images/cay.jpg"
@@ -175,7 +199,11 @@
         },
         {
           "name": "Orta",
-          "extra": 0
+          "extra": 25
+        },
+        {
+          "name": "Büyük",
+          "extra": 50
         }
       ],
       "image": "images/kahve.jpg"
@@ -194,7 +222,11 @@
         },
         {
           "name": "Orta",
-          "extra": 0
+          "extra": 25
+        },
+        {
+          "name": "Büyük",
+          "extra": 50
         }
       ],
       "image": "images/su.jpg"
@@ -206,6 +238,16 @@
       "special_tags": [],
       "price": 90,
       "description": "",
+      "sizes": [
+        {
+          "name": "Küçük",
+          "extra": 0
+        },
+        {
+          "name": "Orta",
+          "extra": 25
+        }
+      ],
       "image": "images/fantalimon.jpg"
     },
     {
@@ -222,7 +264,11 @@
         },
         {
           "name": "Orta",
-          "extra": 0
+          "extra": 25
+        },
+        {
+          "name": "Büyük",
+          "extra": 50
         }
       ],
       "image": "images/kahve.jpg"
@@ -241,7 +287,11 @@
         },
         {
           "name": "Orta",
-          "extra": 0
+          "extra": 25
+        },
+        {
+          "name": "Büyük",
+          "extra": 50
         }
       ],
       "image": "images/cay.jpg"
@@ -260,7 +310,11 @@
         },
         {
           "name": "Orta",
-          "extra": 0
+          "extra": 25
+        },
+        {
+          "name": "Büyük",
+          "extra": 50
         }
       ],
       "image": "images/su.jpg"
