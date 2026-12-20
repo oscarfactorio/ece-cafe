@@ -149,6 +149,16 @@
       "special_tags": [],
       "price": 45,
       "description": "",
+      "sizes": [
+        {
+          "name": "Küçük",
+          "extra": 0
+        },
+        {
+          "name": "Orta",
+          "extra": 0
+        }
+      ],
       "image": "images/cay.jpg"
     },
     {
@@ -158,6 +168,16 @@
       "special_tags": [],
       "price": 115,
       "description": "",
+      "sizes": [
+        {
+          "name": "Küçük",
+          "extra": 0
+        },
+        {
+          "name": "Orta",
+          "extra": 0
+        }
+      ],
       "image": "images/kahve.jpg"
     },
     {
@@ -167,6 +187,16 @@
       "special_tags": [],
       "price": 35,
       "description": "",
+      "sizes": [
+        {
+          "name": "Küçük",
+          "extra": 0
+        },
+        {
+          "name": "Orta",
+          "extra": 0
+        }
+      ],
       "image": "images/su.jpg"
     },
     {
@@ -185,6 +215,16 @@
       "special_tags": [],
       "price": 165,
       "description": "",
+      "sizes": [
+        {
+          "name": "Küçük",
+          "extra": 0
+        },
+        {
+          "name": "Orta",
+          "extra": 0
+        }
+      ],
       "image": "images/kahve.jpg"
     },
     {
@@ -194,6 +234,16 @@
       "special_tags": [],
       "price": 145,
       "description": "",
+      "sizes": [
+        {
+          "name": "Küçük",
+          "extra": 0
+        },
+        {
+          "name": "Orta",
+          "extra": 0
+        }
+      ],
       "image": "images/cay.jpg"
     },
     {
@@ -203,6 +253,16 @@
       "special_tags": [],
       "price": 65,
       "description": "",
+      "sizes": [
+        {
+          "name": "Küçük",
+          "extra": 0
+        },
+        {
+          "name": "Orta",
+          "extra": 0
+        }
+      ],
       "image": "images/su.jpg"
     }
   ]
