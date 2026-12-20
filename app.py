@@ -38,7 +38,7 @@ GOLD = "#F4C95D"        # confetti coins only
 
 TOKENS = {
     "BLUSH": BLUSH, "CHAMP": CHAMPAGNE, "PASTEL": PASTEL, "LIGHT": LIGHT,
-    "WM": WATERMELON, "ESP": ESPRESSO, "EMER": EMERALD, "GOLD": GOLD,
+    "WM": WATERMELON, "ESP": ESPRESSO, "EMER": EMERALD, "GOLD": GOLD, "RED": "#E5484D",
 }
 
 
@@ -144,22 +144,34 @@ def save_order(receipt: dict):
             "lines": [(n, q) for n, q, _ in receipt["lines"]],
             "total": receipt["total"],
             "time": datetime.now(TR_TZ).strftime("%H:%M"),
-            "done": False,
+            "status": "new",  # new | ready | cancelled
         })
 
 
-def mark_done(order_no: str):
+def set_status(order_no: str, status: str):
     store = order_store()
     with store["lock"]:
         for o in store["orders"]:
             if o["no"] == order_no:
-                o["done"] = True
+                o["status"] = status
+    st.session_state.pop("cancel_ask", None)
 
 
-def order_is_ready(order_no: str) -> bool:
+def ask_cancel(order_no: str):
+    st.session_state.cancel_ask = order_no
+
+
+def clear_cancel_ask():
+    st.session_state.pop("cancel_ask", None)
+
+
+def order_status_of(order_no: str):
     store = order_store()
     with store["lock"]:
-        return any(o["no"] == order_no and o["done"] for o in store["orders"])
+        for o in store["orders"]:
+            if o["no"] == order_no:
+                return o["status"]
+    return None
 
 
 def kitchen_pin() -> str:
@@ -522,6 +534,15 @@ h1, h2, h3, h4 { font-family: 'Fraunces', serif !important; color: @@ESP@@; lett
 .hero-title { font-family: 'Fraunces', serif; font-size: 2.2rem; font-weight: 600; animation: fadeUp .6s .5s backwards; }
 .hero-sub { font-size: 1rem; margin-top: .2rem; animation: fadeUp .6s .65s backwards; }
 .eta.ready { background: @@EMER@@; border-color: @@EMER@@; font-size: 1.05rem; padding: .6rem 1.3rem; animation: popIn .6s cubic-bezier(.2,.7,.3,1), glow 2.2s .6s ease-in-out infinite alternate; }
+.eta.cancelled { background: @@RED@@; border-color: @@RED@@; color: #fff; font-size: 1.02rem; padding: .6rem 1.3rem;
+    animation: popIn .6s cubic-bezier(.2,.7,.3,1); }
+.cross { width: 96px; height: 96px; display: block; margin: .6rem auto .4rem; }
+.cross .c-bg { fill: @@RED@@; transform-box: fill-box; transform-origin: center; animation: popIn .6s cubic-bezier(.2,.7,.3,1) backwards; }
+.cross .c-x { fill: none; stroke: #fff; stroke-width: 9; stroke-linecap: round; stroke-dasharray: 52; stroke-dashoffset: 52;
+    animation: tick .5s .45s ease forwards; }
+/* hidden helper iframes (sound / confetti scripts) take no space */
+[data-testid="stElementContainer"]:has(iframe), .stElementContainer:has(iframe) {
+    position: absolute !important; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
 .eta { display: inline-block; margin: .9rem 0 1.4rem; background: @@BLUSH@@; border: 1.5px solid @@PASTEL@@; border-radius: 999px;
     padding: .35rem 1rem; font-weight: 700; font-size: .88rem; animation: fadeUp .6s .8s backwards; }
 .track { display: flex; align-items: flex-start; justify-content: center; margin: .2rem 0 1.4rem; animation: fadeUp .6s .95s backwards; }
@@ -549,7 +570,7 @@ h1, h2, h3, h4 { font-family: 'Fraunces', serif !important; color: @@ESP@@; lett
     .bag { padding: .35rem .4rem; }
 
     /* floating cart button */
-    [class*="st-key-fab_cart"] { display: block; position: fixed; right: 14px; bottom: 16px; left: auto; width: auto !important;
+    [class*="st-key-fab_cart"] { display: block; position: fixed; left: 14px; right: auto; bottom: calc(16px + env(safe-area-inset-bottom)); width: auto !important;
         z-index: 9990; animation: popIn .45s cubic-bezier(.2,.7,.3,1); }
     [class*="st-key-fab_cart"] button { width: auto; border-radius: 999px; padding: .85rem 1.3rem; font-size: .98rem;
         box-shadow: 0 6px 18px @@WM@@66; animation: payPulse 2.4s ease-out infinite; }
@@ -573,6 +594,29 @@ h1, h2, h3, h4 { font-family: 'Fraunces', serif !important; color: @@ESP@@; lett
     /* pay button stays reachable on the checkout page */
     [class*="st-key-bigbtn_pay"] { position: fixed; left: 14px; right: 14px; bottom: 14px; z-index: 9990; }
     [class*="st-key-bigbtn_pay"] button { box-shadow: 0 6px 18px @@WM@@55; }
+}
+@media (max-width: 900px) {
+    .stApp { overflow-x: hidden; }
+    .bag { display: none; }                       /* the floating cart button already shows the count */
+    .steam { right: -26px; }
+    .tagline { font-size: .88rem; }
+    .co-heading { font-size: 1.7rem; }
+    .cat-heading { font-size: 1.45rem; }
+    .hero-title { font-size: 1.8rem; }
+    .success-banner { font-size: .98rem; padding: .85rem 1rem; }
+    .vcard, .tapcard { max-width: 100%; }
+    .eta, .eta.ready, .eta.cancelled { display: block; text-align: center; border-radius: 18px; }
+    .stButton > button { min-height: 46px; }       /* comfortable thumb targets */
+    [class*="st-key-pill_"] button { min-height: 42px; padding: .4rem 1.1rem; }
+    [class*="st-key-cart_"] [data-testid="stBaseButton-secondary"] { min-height: 40px; }
+    [data-testid="stRadio"] label { padding: .25rem 0; }
+    [data-testid="stRadio"] label p { font-size: .95rem; }
+    [data-baseweb="input"] input { font-size: 16px !important; }   /* stops iOS zooming into the field */
+    [class*="st-key-panel_order_"] { padding: 1rem .9rem 1.1rem; }
+}
+@media (hover: none) {                            /* no sticky hover effects on touch screens */
+    .stButton > button:hover, [class*="st-key-card_"]:hover { transform: none; }
+    [class*="st-key-card_"]:hover .card-img { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -642,6 +686,73 @@ CONFETTI_JS = """
 })();
 </script>
 """
+
+SOUND_JS = """
+<script>
+(function () {
+  try {
+    const win = window.parent, kind = '@@KIND@@';
+    const Ctx = win.AudioContext || win.webkitAudioContext;
+    if (!Ctx) return;
+    const ac = win.__eceAudio || (win.__eceAudio = new Ctx());
+    if (ac.state === 'suspended') ac.resume();
+    const SOUNDS = {
+      success: [[523, 0, .16, 'sine'], [659, .14, .16, 'sine'], [784, .28, .16, 'sine'], [1047, .42, .5, 'sine']],
+      new:     [[880, 0, .18, 'sine'], [1175, .2, .45, 'sine']],
+      ready:   [[659, 0, .16, 'sine'], [784, .16, .16, 'sine'], [988, .32, .16, 'sine'], [1319, .48, .6, 'sine']],
+      cancel:  [[392, 0, .25, 'triangle'], [294, .28, .5, 'triangle']]
+    };
+    const t0 = ac.currentTime + .03;
+    (SOUNDS[kind] || []).forEach(function (n) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = n[3]; o.frequency.value = n[0];
+      g.gain.setValueAtTime(0.0001, t0 + n[1]);
+      g.gain.exponentialRampToValueAtTime(.35, t0 + n[1] + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, t0 + n[1] + n[2]);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t0 + n[1]); o.stop(t0 + n[1] + n[2] + .05);
+    });
+    if ((kind === 'ready' || kind === 'cancel') && win.navigator.vibrate) win.navigator.vibrate([200, 100, 200]);
+  } catch (e) { /* audio blocked: stay silent */ }
+})();
+</script>
+"""
+
+# Phones only allow audio after a tap; this unlocks it on the first touch/click/keypress.
+UNLOCK_JS = """
+<script>
+(function () {
+  try {
+    const win = window.parent, doc = win.document;
+    if (win.__eceUnlockSet) return;
+    win.__eceUnlockSet = true;
+    const Ctx = win.AudioContext || win.webkitAudioContext;
+    if (!Ctx) return;
+    function unlock() {
+      const ac = win.__eceAudio || (win.__eceAudio = new Ctx());
+      if (ac.state === 'suspended') ac.resume();
+      const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource();
+      s.buffer = b; s.connect(ac.destination); s.start(0);
+      ['pointerdown', 'touchend', 'keydown'].forEach(function (e) { doc.removeEventListener(e, unlock, true); });
+    }
+    ['pointerdown', 'touchend', 'keydown'].forEach(function (e) { doc.addEventListener(e, unlock, true); });
+  } catch (e) {}
+})();
+</script>
+"""
+
+
+def run_js(code: str):
+    """Run a small script in a hidden iframe (st.iframe on new Streamlit, components.html on old)."""
+    if hasattr(st, "iframe"):
+        st.iframe(code, height=1)
+    else:
+        components.html(code, height=0)
+
+
+def play_sound(kind: str):
+    run_js(SOUND_JS.replace("@@KIND@@", kind))
+
 
 TICKER_ITEMS = [
     "Taze çorbalar", "Özel Bomba", "Tatlılar", "Sevgiyle hazırlandı", "Afiyet olsun",
@@ -857,12 +968,26 @@ def render_processing():
 # ----------------------------------------------------------------------------
 # Success
 # ----------------------------------------------------------------------------
+CROSS_SVG = ('<svg class="cross" viewBox="0 0 120 120"><circle class="c-bg" cx="60" cy="60" r="52"/>'
+             '<path class="c-x" d="M42 42l36 36M78 42l-36 36"/></svg>')
+
+
 @st.fragment(run_every=3)
 def order_status(order_no: str):
-    """Polls the shared store so the customer sees when the kitchen presses Hazır."""
-    if order_is_ready(order_no):
+    """Polls the shared store so the customer sees when the kitchen changes their order."""
+    status = order_status_of(order_no) or "new"
+    seen = st.session_state.setdefault("announced", {})
+    if seen.get(order_no, "new") != status:
+        seen[order_no] = status
+        play_sound("ready" if status == "ready" else "cancel")
+
+    if status == "ready":
         st.markdown(f'<div style="text-align:center"><div class="eta ready">Siparişiniz hazır! Lütfen {html.escape(order_no)} '
                     'numaralı siparişinizi tezgahtan teslim alın.</div></div>', unsafe_allow_html=True)
+    elif status == "cancelled":
+        st.markdown(f'<div style="text-align:center">{CROSS_SVG}<div class="eta cancelled">İptal edildi · '
+                    f'{html.escape(order_no)} numaralı siparişiniz iptal edildi. Lütfen kasaya başvurun.</div></div>',
+                    unsafe_allow_html=True)
     else:
         st.markdown('<div style="text-align:center"><div class="eta">Hazırlanıyor · Sipariş numaranızı Ece’ye gösterin</div></div>',
                     unsafe_allow_html=True)
@@ -871,10 +996,8 @@ def order_status(order_no: str):
 def render_success():
     r = st.session_state.receipt
     if st.session_state.celebrate:
-        if hasattr(st, "iframe"):  # newer Streamlit; components.html is being removed
-            st.iframe(themed(CONFETTI_JS), height=1)
-        else:
-            components.html(themed(CONFETTI_JS), height=0)
+        run_js(themed(CONFETTI_JS))
+        play_sound("success")
         st.session_state.celebrate = False
 
     st.markdown('<div class="success-banner">Payment Successful! Thank you for ordering at Ece Cafe.</div>',
@@ -913,12 +1036,27 @@ def render_success():
 # ----------------------------------------------------------------------------
 # Kitchen screen (open the site with ?view=kitchen)
 # ----------------------------------------------------------------------------
+STATUS_LABEL = {"ready": "Hazır", "cancelled": "İptal edildi"}
+
+
 @st.fragment(run_every=3)
 def kitchen_orders():
     orders = list(order_store()["orders"])
-    active = [o for o in orders if not o["done"]]
-    done = [o for o in orders if o["done"]]
+    active = [o for o in orders if o["status"] == "new"]
+    finished = [o for o in orders if o["status"] != "new"]
+
+    # sound when a new order arrives (first load just records the count)
+    seen = st.session_state.get("k_seen")
+    if seen is None:
+        st.session_state.k_seen = len(orders)
+    elif len(orders) != seen:
+        st.session_state.k_seen = len(orders)
+        if len(orders) > seen:
+            play_sound("new")
+
     st.markdown(f'<div class="co-sub">{len(active)} bekleyen sipariş · otomatik yenilenir</div>', unsafe_allow_html=True)
+    if st.button("Ses testi", key="sound_test"):
+        play_sound("new")
 
     if not active:
         st.info("Şu an bekleyen sipariş yok.")
@@ -930,13 +1068,23 @@ def kitchen_orders():
                 f'<div class="panel-title">{o["no"]} · {who}</div>'
                 f'<div class="cart-sub">{o["time"]} · {html.escape(o["type"])} · {html.escape(o["method"])} · {money(o["total"])}</div>'
                 f'{items}', unsafe_allow_html=True)
-            st.button("Hazır ✓", key=f"done_{o['no']}", type="primary", on_click=mark_done, args=(o["no"],),
-                      use_container_width=True)
-    if done:
-        with st.expander(f"Hazır olanlar ({len(done)})"):
-            for o in reversed(done[-20:]):
+            if st.session_state.get("cancel_ask") == o["no"]:
+                st.markdown('<div class="cart-name">Bu siparişi iptal etmek istediğinize emin misiniz?</div>', unsafe_allow_html=True)
+                c1, c2 = st.columns(2)
+                c1.button("Evet, iptal et", key=f"cancel_yes_{o['no']}", type="primary", use_container_width=True,
+                          on_click=set_status, args=(o["no"], "cancelled"))
+                c2.button("Vazgeç", key=f"cancel_no_{o['no']}", use_container_width=True, on_click=clear_cancel_ask)
+            else:
+                c1, c2 = st.columns(2)
+                c1.button("Hazır ✓", key=f"done_{o['no']}", type="primary", use_container_width=True,
+                          on_click=set_status, args=(o["no"], "ready"))
+                c2.button("İptal edildi", key=f"cancel_{o['no']}", use_container_width=True,
+                          on_click=ask_cancel, args=(o["no"],))
+    if finished:
+        with st.expander(f"Tamamlananlar ({len(finished)})"):
+            for o in reversed(finished[-20:]):
                 who = html.escape(o["name"]) if o["name"] else "İsimsiz"
-                st.markdown(f'{o["no"]} · {who} · {o["time"]}', unsafe_allow_html=True)
+                st.markdown(f'{o["no"]} · {who} · {o["time"]} · **{STATUS_LABEL[o["status"]]}**')
 
 
 def render_kitchen():
@@ -959,6 +1107,9 @@ def render_kitchen():
 def main():
     init_state()
     inject_css()
+    if not st.session_state.get("audio_unlock"):
+        st.session_state.audio_unlock = True
+        run_js(UNLOCK_JS)
     if st.query_params.get("view") == "kitchen":
         render_kitchen()
         return
